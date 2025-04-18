@@ -1,8 +1,11 @@
 
 from domain import Pawn, Knight, Bishop, Rook, Queen, King, ChessError
 import tkinter as tk
+import pathlib
 
-PHOTO_PATH = r'.../Chess_pieces/'
+current_path = pathlib.Path(__file__).parent.resolve()
+
+PHOTO_PATH = str(current_path.parent.parent / 'Chess_pieces') + '/'
 
 class BoardGui:
     def __init__(self):
@@ -17,6 +20,7 @@ class BoardGui:
                         ]
 
         self.root = tk.Tk()
+        # self.blank = tk.PhotoImage(file=PHOTO_PATH + 'blank.png')
         self.blank = tk.PhotoImage(file=PHOTO_PATH + 'blank.png')
 
         b_pawn = tk.PhotoImage(file=PHOTO_PATH + 'Chess_pdt60.png')
