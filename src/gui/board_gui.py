@@ -1,9 +1,10 @@
 
-from pieces import Pawn, Knight, Bishop, Rook, Queen, King, ChessError
+from domain import Pawn, Knight, Bishop, Rook, Queen, King, ChessError
 import tkinter as tk
 
+PHOTO_PATH = r'.../Chess_pieces/'
 
-class Plateau:
+class BoardGui:
     def __init__(self):
         self.plateau = [[Rook(2), Knight(2), Bishop(2), Queen(2), King(2), Bishop(2), Knight(2), Rook(2)],
                         [Pawn(2), Pawn(2), Pawn(2), Pawn(2), Pawn(2), Pawn(2), Pawn(2), Pawn(2)],
@@ -16,20 +17,20 @@ class Plateau:
                         ]
 
         self.root = tk.Tk()
-        self.blank = tk.PhotoImage(file=r'C:\Users\FamilleLemus\Desktop\Chess_pieces\blank.png')
+        self.blank = tk.PhotoImage(file=PHOTO_PATH + 'blank.png')
 
-        b_pawn = tk.PhotoImage(file=r'C:\Users\FamilleLemus\Desktop\Chess_pieces\Chess_pdt60.png')
-        w_pawn = tk.PhotoImage(file=r'C:\Users\FamilleLemus\Desktop\Chess_pieces\Chess_plt60.png')
-        b_knight = tk.PhotoImage(file=r'C:\Users\FamilleLemus\Desktop\Chess_pieces\Chess_ndt60.png')
-        w_knight = tk.PhotoImage(file=r'C:\Users\FamilleLemus\Desktop\Chess_pieces\Chess_nlt60.png')
-        b_bish = tk.PhotoImage(file=r'C:\Users\FamilleLemus\Desktop\Chess_pieces\Chess_BB.png')
-        w_bish = tk.PhotoImage(file=r'C:\Users\FamilleLemus\Desktop\Chess_pieces\Chess_BW.png')
-        b_rook = tk.PhotoImage(file=r'C:\Users\FamilleLemus\Desktop\Chess_pieces\Chess_rdt60.png')
-        w_rook = tk.PhotoImage(file=r'C:\Users\FamilleLemus\Desktop\Chess_pieces\Chess_rlt60.png')
-        b_queen = tk.PhotoImage(file=r'C:\Users\FamilleLemus\Desktop\Chess_pieces\Chess_qdt60.png')
-        w_queen = tk.PhotoImage(file=r'C:\Users\FamilleLemus\Desktop\Chess_pieces\Chess_qlt60.png')
-        b_king = tk.PhotoImage(file=r'C:\Users\FamilleLemus\Desktop\Chess_pieces\Chess_kdt60.png')
-        w_king = tk.PhotoImage(file=r'C:\Users\FamilleLemus\Desktop\Chess_pieces\Chess_klt60.png')
+        b_pawn = tk.PhotoImage(file=PHOTO_PATH + 'Chess_pdt60.png')
+        w_pawn = tk.PhotoImage(file=PHOTO_PATH + 'Chess_plt60.png')
+        b_knight = tk.PhotoImage(file=PHOTO_PATH + 'Chess_ndt60.png')
+        w_knight = tk.PhotoImage(file=PHOTO_PATH + 'Chess_nlt60.png')
+        b_bish = tk.PhotoImage(file=PHOTO_PATH + 'Chess_BB.png')
+        w_bish = tk.PhotoImage(file=PHOTO_PATH + 'Chess_BW.png')
+        b_rook = tk.PhotoImage(file=PHOTO_PATH + 'Chess_rdt60.png')
+        w_rook = tk.PhotoImage(file=PHOTO_PATH + 'Chess_rlt60.png')
+        b_queen = tk.PhotoImage(file=PHOTO_PATH + 'Chess_qdt60.png')
+        w_queen = tk.PhotoImage(file=PHOTO_PATH + 'Chess_qlt60.png')
+        b_king = tk.PhotoImage(file=PHOTO_PATH + 'Chess_kdt60.png')
+        w_king = tk.PhotoImage(file=PHOTO_PATH + 'Chess_klt60.png')
 
         self.white_list = [w_pawn, w_knight, w_bish, w_rook, w_queen, w_king]
         self.black_list = [b_pawn, b_knight, b_bish, b_rook, b_queen, b_king]

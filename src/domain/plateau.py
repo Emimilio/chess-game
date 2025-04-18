@@ -1,6 +1,7 @@
 
 
-from pieces import Pawn, Knight, Bishop, Rook, Queen, King, ChessError
+from .pieces import Pawn, Knight, Bishop, Rook, Queen, King
+from .exceptions import ChessError
 import tkinter as tk
 
 
