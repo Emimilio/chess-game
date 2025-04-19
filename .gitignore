@@ -1,2 +1,6 @@
 # ignore all pyc files (__pycache__)
 *.pyc
+
+# ignore .idea directory and .vscode directory
+.idea/
+.vscode/
