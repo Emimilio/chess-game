@@ -27,4 +27,14 @@ class Controller:
            valid_moves = piece.get_valid_moves(self.game.board, (i, j))
 
         return valid_moves
+    
+    def select_piece(self, i: int, j: int) -> bool:
+        pass
+
+    def get_board_state(self) -> list:
+        """
+        Get the current state of the board
+        :return: list of pieces on the board
+        """
+        return self.game.board.get_board()
         

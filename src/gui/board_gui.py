@@ -91,7 +91,7 @@ class BoardGui:
                 raise ChessError('You are trying to eat one of your own pieces')
             self.plateau[7-y][x] = piece
     
-    def Game_GUI(self, players):
+    def initialize_gui(self, players):
     
         
         self.root.title('grid()')
@@ -101,26 +101,34 @@ class BoardGui:
         cadre = tk.Frame(self.root)
         cadre.grid(padx=20, pady=20)
 
+        board = self.controller.get_board_state()
+
+        for line in board:
+            for tile in line:
+                pass
+
+    
         for i in range(8):
             for j in range(8):
                 if (i+j)%2 == 0:
-                    color = 'white'
+                    tile_color = 'white'
                 else:
-                    color = 'brown'
+                    tile_color = 'brown'
+                
                 if self.plateau[7-i][j] is None:
-                    bt = tk.Button(cadre, bg=color, text=f'{j,7-i}', image=self.blank)
+                    bt = tk.Button(cadre, bg=tile_color, text=f'{j,7-i}', image=self.blank)
                     bt.config(command=lambda bt=bt: self.showGrid(bt, players))
                     bt.grid(row=i, column=j)
                     self.widgets[(j, 7-i)] = bt
 
                 else:
                     if self.plateau[7-i][j].color == 1:
-                        bt = tk.Button(cadre, bg=color, text=f'{j,7-i}', image=self.black_list[self.plateau[7-i][j].indice])
+                        bt = tk.Button(cadre, bg=tile_color, text=f'{j,7-i}', image=self.black_list[self.plateau[7-i][j].indice])
                         bt.config(command=lambda bt=bt: self.showGrid(bt, players))
                         bt.grid(row=i, column=j)
                         self.widgets[(j, 7-i)] = bt
                     else:
-                        bt = tk.Button(cadre, bg=color, text=f'{j,7-i}', image=self.white_list[self.plateau[7-i][j].indice])
+                        bt = tk.Button(cadre, bg=tile_color, text=f'{j,7-i}', image=self.white_list[self.plateau[7-i][j].indice])
                         bt.config(command=lambda bt=bt: self.showGrid(bt, players))
                         bt.grid(row=i, column=j)
                         self.widgets[(j, 7-i)] = bt

@@ -63,3 +63,17 @@ class Board:
             raise ChessError('Invalid position')
         
         return self.board[7-i][j]
+    
+    def get_board_state(self) -> list:
+
+        board = []
+        for line in self.board:
+            board_line = []
+
+            for tile in line:
+                if tile is None:
+                    board_line.append(None)
+                else:
+                    board_line.append(tile.get_type())
+        
+        return board
