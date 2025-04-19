@@ -2,6 +2,7 @@
 from domain import Pawn, Knight, Bishop, Rook, Queen, King, ChessError
 import tkinter as tk
 import pathlib
+from PIL import ImageTk as itk
 
 current_path = pathlib.Path(__file__).parent.resolve()
 
@@ -21,20 +22,20 @@ class BoardGui:
 
         self.root = tk.Tk()
         # self.blank = tk.PhotoImage(file=PHOTO_PATH + 'blank.png')
-        self.blank = tk.PhotoImage(file=PHOTO_PATH + 'blank.png')
+        self.blank = itk.PhotoImage(file=PHOTO_PATH + 'blank.png')
 
-        b_pawn = tk.PhotoImage(file=PHOTO_PATH + 'Chess_pdt60.png')
-        w_pawn = tk.PhotoImage(file=PHOTO_PATH + 'Chess_plt60.png')
-        b_knight = tk.PhotoImage(file=PHOTO_PATH + 'Chess_ndt60.png')
-        w_knight = tk.PhotoImage(file=PHOTO_PATH + 'Chess_nlt60.png')
-        b_bish = tk.PhotoImage(file=PHOTO_PATH + 'Chess_BB.png')
-        w_bish = tk.PhotoImage(file=PHOTO_PATH + 'Chess_BW.png')
-        b_rook = tk.PhotoImage(file=PHOTO_PATH + 'Chess_rdt60.png')
-        w_rook = tk.PhotoImage(file=PHOTO_PATH + 'Chess_rlt60.png')
-        b_queen = tk.PhotoImage(file=PHOTO_PATH + 'Chess_qdt60.png')
-        w_queen = tk.PhotoImage(file=PHOTO_PATH + 'Chess_qlt60.png')
-        b_king = tk.PhotoImage(file=PHOTO_PATH + 'Chess_kdt60.png')
-        w_king = tk.PhotoImage(file=PHOTO_PATH + 'Chess_klt60.png')
+        b_pawn = itk.PhotoImage(file=PHOTO_PATH + 'Chess_pdt60.png')
+        w_pawn = itk.PhotoImage(file=PHOTO_PATH + 'Chess_plt60.png')
+        b_knight = itk.PhotoImage(file=PHOTO_PATH + 'Chess_ndt60.png')
+        w_knight = itk.PhotoImage(file=PHOTO_PATH + 'Chess_nlt60.png')
+        b_bish = itk.PhotoImage(file=PHOTO_PATH + 'Chess_BB.png')
+        w_bish = itk.PhotoImage(file=PHOTO_PATH + 'Chess_BW.png')
+        b_rook = itk.PhotoImage(file=PHOTO_PATH + 'Chess_rdt60.png')
+        w_rook = itk.PhotoImage(file=PHOTO_PATH + 'Chess_rlt60.png')
+        b_queen = itk.PhotoImage(file=PHOTO_PATH + 'Chess_qdt60.png')
+        w_queen = itk.PhotoImage(file=PHOTO_PATH + 'Chess_qlt60.png')
+        b_king = itk.PhotoImage(file=PHOTO_PATH + 'Chess_kdt60.png')
+        w_king = itk.PhotoImage(file=PHOTO_PATH + 'Chess_klt60.png')
 
         self.white_list = [w_pawn, w_knight, w_bish, w_rook, w_queen, w_king]
         self.black_list = [b_pawn, b_knight, b_bish, b_rook, b_queen, b_king]

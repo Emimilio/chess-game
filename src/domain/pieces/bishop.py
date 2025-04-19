@@ -18,7 +18,7 @@ class Bishop(Piece):
         find number of case available
         on the right on the left on top and under
 
-        then fin list for the 4 diagonals
+        then find list for the 4 diagonals
         """
         top_R = [(move[0]+1, move[1]+1),
                  (move[0]+2, move[1]+2),
