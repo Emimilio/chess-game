@@ -10,42 +10,6 @@ class Player:
         print(f"Its player {self.player_color}'s turn")
         origin = input('what piece would you like to move (x, y) or (leter, number): ')
         destination = input('where would you like to put your piece: ')
-        '''i = 0
-        while True:
-            print(i)
-            i += 1
-            if len(plateau.moves) != 0:
-                origin = plateau.moves[-1]
-                if plateau.plateau[7-int(origin[3])][int(origin[1])].color == self.color:
-                    print("l'origine est valid" )
-                    origin = [int(origin[1], int(origin[3]))]
-                    plateau.moves = []
-                    break
-            plateau.Game_GUI()
-            if i > 50:
-                break
-
-        while True:
-            print(i)
-            i += 1
-            if len(plateau.moves) != 0:
-                destination = plateau.moves[-1]
-                if plateau.plateau[7-int(destination[3])][int(destination[1])] is None:
-                    print("la des tination est valid" )
-                    destination = [int(destination[1], int(destination[3]))]
-                    plateau.moves = []
-                    break
-
-                if plateau.plateau[7-int(destination[3])][int(destination[1])].color != self.color:
-                    print("la des tination est valid" )
-                    destination = [int(destination[1], int(destination[3]))]
-                    plateau.moves = []
-                    break
-            plateau.Game_GUI()
-            if i > 50:
-                break
-
-            return (origin, destination)'''
 
         origin = [int(origin[0]), int(origin[2])]
         destination = [int(destination[0]), int(destination[2])]

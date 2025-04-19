@@ -1,0 +1,30 @@
+
+from .players import Player, Bot
+from .pieces import PieceColor
+from .game import Game
+
+class Controller:
+    def __init__(self):
+        self.game = Game()
+
+    def initialize_game(self, mode: str):
+        """
+        Mode is eather humain vs humain or humain vs bot
+        mode: str = 'humain' or 'bot'
+        """
+        self.game.initialize(mode)
+
+    def get_valid_moves(self, i: int, j: int) -> list:
+        """
+        Get the valid moves for a piece at position (x, y)
+        :param i: index of the column from 0 to 7
+        :param j: index of the row from 0 to 7
+        """
+        piece = self.game.board.get_piece(i, j)
+        valid_moves = []
+
+        if piece:
+           valid_moves = piece.get_valid_moves(self.game.board, (i, j))
+
+        return valid_moves
+        

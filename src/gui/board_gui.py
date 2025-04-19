@@ -3,6 +3,7 @@ from domain import Pawn, Knight, Bishop, Rook, Queen, King, ChessError
 import tkinter as tk
 import pathlib
 from PIL import ImageTk as itk
+from domain import PieceColor, Controller
 
 current_path = pathlib.Path(__file__).parent.resolve()
 
@@ -19,6 +20,8 @@ class BoardGui:
                         [Pawn(1), Pawn(1), Pawn(1), Pawn(1), Pawn(1), Pawn(1), Pawn(1), Pawn(1)],
                         [Rook(1), Knight(1), Bishop(1), Queen(1), King(1), Bishop(1), Knight(1), Rook(1)]
                         ]
+
+        self.controller = Controller()
 
         self.root = tk.Tk()
         # self.blank = tk.PhotoImage(file=PHOTO_PATH + 'blank.png')
@@ -37,8 +40,11 @@ class BoardGui:
         b_king = itk.PhotoImage(file=PHOTO_PATH + 'Chess_kdt60.png')
         w_king = itk.PhotoImage(file=PHOTO_PATH + 'Chess_klt60.png')
 
-        self.white_list = [w_pawn, w_knight, w_bish, w_rook, w_queen, w_king]
-        self.black_list = [b_pawn, b_knight, b_bish, b_rook, b_queen, b_king]
+        self.pieces = {
+            PieceColor.WHITE: [w_pawn, w_knight, w_bish, w_rook, w_queen, w_king],
+            PieceColor.BLACK: [b_pawn, b_knight, b_bish, b_rook, b_queen, b_king] 
+        }
+
         self.widgets = {}
         self.posi = []
         self.turn = True
@@ -63,6 +69,13 @@ class BoardGui:
             plato += f" {sortie}\n   ---------------------------------\n"
         plato += '     a   b   c   d   e   f   g   h\n'
         return plato
+
+    def initialize_game(self, mode):
+        """
+        Mode is eather humain vs humain or humain vs bot
+        mode: str = humain or bot
+        """
+        self.controller.initialize_game(mode)
 
     def remove_piece(self, x, y):
         
@@ -260,4 +273,6 @@ class BoardGui:
             dest = players[1].chose_destination(self.plateau, org)
             self.piece = self.remove_piece(org[0], org[1])
             self.place_piece(dest[0], dest[1], self.piece)'''
+        
+    
         

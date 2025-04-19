@@ -1,0 +1,65 @@
+
+
+from .pieces import Pawn, Knight, Bishop, Rook, Queen, King
+from .exceptions import ChessError
+from .pieces import PieceColor
+
+
+class Board:
+    def __init__(self):
+        white = PieceColor.WHITE
+        black = PieceColor.BLACK
+        self.board = [
+            [Rook(black), Knight(black), Bishop(black), Queen(black), King(black), Bishop(black), Knight(black), Rook(black)],
+            [Pawn(black), Pawn(black), Pawn(black), Pawn(black), Pawn(black), Pawn(black), Pawn(black), Pawn(black)],
+            [None, None, None, None, None, None, None, None],
+            [None, None, None, None, None, None, None, None],
+            [None, None, None, None, None, None, None, None],
+            [None, None, None, None, None, None, None, None],
+            [Pawn(white), Pawn(white), Pawn(white), Pawn(white), Pawn(white), Pawn(white), Pawn(white), Pawn(white)],
+            [Rook(white), Knight(white), Bishop(white), Queen(white), King(white), Bishop(white), Knight(white), Rook(white)]
+        ]
+
+    def __str__(self):
+        print('')
+        plato = ''
+        indice = 8
+        for line in self.board:
+            indice -= 1
+            sortie = f"{indice} |"
+            for case in line:
+                if case is None:
+                    sortie += '   '
+                else:
+                    sortie += case.__str__()
+                sortie += '|'
+
+            plato += f" {sortie}\n   ---------------------------------\n"
+        plato += '     a   b   c   d   e   f   g   h\n'
+        return plato
+
+    def remove_piece(self, x, y):
+        
+        piece = self.board[7-y][x]
+        self.board[7-y][x] = None
+        return piece
+    
+    def place_piece(self,x ,y , piece):
+        if self.board[7-y][x] == None:
+            self.board[7-y][x] = piece
+        else:
+            if self.board[7-y][x].color == piece.color:
+                raise ChessError('You are trying to eat one of your own pieces')
+            self.board[7-y][x] = piece
+
+    def get_piece(self, i, j):
+        """
+        Get the valid moves for a piece at position (x, y)
+        :param i: index of the row from 0 to 7
+        :param j: index of the column from 0 to 7
+        """
+
+        if i < 0 or i > 7 or j < 0 or j > 7:
+            raise ChessError('Invalid position')
+        
+        return self.board[7-i][j]
