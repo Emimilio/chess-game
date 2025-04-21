@@ -43,10 +43,10 @@ class Player:
                 if case is None:
                     continue
                 if isinstance(case, King) and case.color == self.player_color:
-                    my_king = [(j, 7-i), case.check_moves(plateau, (j, 7-i)), case.positions]
+                    my_king = [(j, 7-i), case.get_valid_moves(plateau, (j, 7-i)), case.positions]
                     continue
                 if case.color != self.player_color:
-                    all_other_posi += case.check_moves(plateau, (j, 7-i))
+                    all_other_posi += case.get_valid_moves(plateau, (j, 7-i))
         
         for i, line in enumerate(plateau):
             for j, case in enumerate(line):

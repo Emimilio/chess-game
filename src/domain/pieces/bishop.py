@@ -13,7 +13,7 @@ class Bishop(Piece):
         if self.color == 1:
             return ' ♝ '
 
-    def check_moves(self, plateau, move):
+    def get_valid_moves(self, plateau, move):
         """
         find number of case available
         on the right on the left on top and under
@@ -53,21 +53,11 @@ class Bishop(Piece):
                  (move[0]+7, move[1]-7)
                  ]
 
-        futur_posi = []
+        futur_positions = []
         for liste in [top_R, top_L, bot_L, bot_R]:
-            for moves in liste:
-                if moves[0] not in range(8) or moves[1] not in range(8):
-                    break
-                if plateau[7-moves[1]][moves[0]] is None:
-                    futur_posi.append(moves)
-                    continue
-                if plateau[7-moves[1]][moves[0]].color == self.color:
-                    break
-                if plateau[7-moves[1]][moves[0]].color != self.color:
-                    futur_posi.append(moves)
-                    break
-                else:
-                    futur_posi.append(moves)
-                    break
+            for position in liste:
+                if position[0] > 0 and position[1] > 0 and position[0] < 8 and position[1] < 8:
+                    futur_positions.append(position)
+                
 
-        return futur_posi
+        return futur_positions

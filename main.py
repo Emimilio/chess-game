@@ -1,15 +1,13 @@
 
 
-from gui import BoardGui
-from domain import Player, Bot
-from .gui import HomePage
+from src.gui import BoardGui, HomePage
+from src.domain import Player
 
 def start_chess_game(mode):
     
     home_page.hide()
     game_board = BoardGui()
-    game_board.start_game(mode)
-
+    game_board.initialize_game(mode)
 
     
 

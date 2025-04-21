@@ -1,6 +1,5 @@
 
-from src.domain.pieces.piece_color import PieceColor
-from ..board import Board
+from .piece_color import PieceColor
 from .piece_type import PieceType
 
 class Piece:
@@ -8,7 +7,7 @@ class Piece:
     def __init__(self, color: PieceColor):
         self.color = color
 
-    def get_valide_moves(self, board: Board, position: tuple) -> list:
+    def get_valide_moves(self, position: tuple) -> list:
         """
         Get the valid moves for a piece at position (i, j)
         :param board: the chess board

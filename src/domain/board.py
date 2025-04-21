@@ -1,8 +1,7 @@
 
 
-from .pieces import Pawn, Knight, Bishop, Rook, Queen, King
+from .pieces import Pawn, Knight, Bishop, Rook, Queen, King, PieceColor
 from .exceptions import ChessError
-from .pieces import PieceColor
 
 
 class Board:
@@ -70,10 +69,10 @@ class Board:
         for line in self.board:
             board_line = []
 
-            for tile in line:
-                if tile is None:
+            for piece in line:
+                if piece is None:
                     board_line.append(None)
                 else:
-                    board_line.append(tile.get_type())
+                    board_line.append(piece.get_type())
         
         return board

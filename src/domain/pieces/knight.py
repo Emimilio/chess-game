@@ -13,7 +13,7 @@ class Knight(Piece):
         if self.color == 1:
             return ' ♞ '
 
-    def check_moves(self, plateau, move):
+    def get_valid_moves(self, move):
         """
         move = piece_position
         (x, y)
@@ -29,24 +29,20 @@ class Knight(Piece):
 
         as long as y+2 or x+2 are in [0, 1, 2, 3, 4, 5, 6, 7]
         """
-        futur_posi = [(move[0]+2, move[1]+1),
-                       (move[0]+2, move[1]-1),
-                       (move[0]-2, move[1]+1),
-                       (move[0]-2, move[1]-1),
-                       (move[0]+1, move[1]+2),
-                       (move[0]-1, move[1]+2),
-                       (move[0]+1, move[1]-2),
-                       (move[0]-1, move[1]-2)
-                       ]
-        positions = []
-        for posi in futur_posi:
-            if posi[0] not in range(8) or posi[1] not in range(8):
-                continue
-            if plateau[7-posi[1]][posi[0]] is None:
-                positions.append(posi)
-                continue
-            if plateau[7-posi[1]][posi[0]].color == self.color:
-                continue
-            positions.append(posi)
+        futur_posi = [
+            (move[0]+2, move[1]+1),
+            (move[0]+2, move[1]-1),
+            (move[0]-2, move[1]+1),
+            (move[0]-2, move[1]-1),
+            (move[0]+1, move[1]+2),
+            (move[0]-1, move[1]+2),
+            (move[0]+1, move[1]-2),
+            (move[0]-1, move[1]-2)
+        ]
+        
+        futur_positions = []
+        for position in futur_posi:
+            if position[0] > 0 and position[1] > 0 and position[0] < 8 and position[1] < 8:
+                futur_positions.append(position)
 
-        return positions
+        return futur_positions
