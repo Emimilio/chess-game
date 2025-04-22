@@ -10,9 +10,9 @@ class Pawn(Piece):
         
     
     def __str__(self):
-        if self.color == 2:
+        if self._color == 2:
             return ' ♙ '
-        if self.color == 1:
+        if self._color == 1:
             return ' ♟ '
     
     def check_moves(self, position):

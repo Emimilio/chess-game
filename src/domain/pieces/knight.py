@@ -8,9 +8,9 @@ class Knight(Piece):
         self.indice = 1
 
     def __str__(self):
-        if self.color == 2:
+        if self._color == 2:
             return ' ♘ '
-        if self.color == 1:
+        if self._color == 1:
             return ' ♞ '
 
     def get_valid_moves(self, position):

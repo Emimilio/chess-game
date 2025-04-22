@@ -10,12 +10,12 @@ class Queen(Piece):
         self.indice = 4
 
     def __str__(self):
-        if self.color == 2:
+        if self._color == 2:
             return ' ♕ '
-        if self.color == 1:
+        if self._color == 1:
             return ' ♛ '
 
     def check_moves(self, move):
-        rook = Rook(self.color)
-        bish = Bishop(self.color)
+        rook = Rook(self._color)
+        bish = Bishop(self._color)
         return []

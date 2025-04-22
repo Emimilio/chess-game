@@ -1,19 +1,27 @@
 
 from .piece_color import PieceColor
 from .piece_type import PieceType
+from ...domain import Position
+from abc import ABC, abstractmethod
 
-class Piece:
+class Piece(ABC):
 
-    def __init__(self, color: PieceColor):
-        self.color = color
+    def __init__(self, color: PieceColor, piece_type: PieceType):
+        self._color = color
+        self._piece_type = piece_type
 
-    def get_valide_moves(self, position: tuple) -> list:
+    @abstractmethod
+    def get_valide_moves(self, position: Position) -> list:
         """
-        Get the valid moves for a piece at position (i, j)
-        :param board: the chess board
-        :param position: the position (index) of the piece on the boar (i, j)
+        Get the valid moves for a piece at a given position
+        The vectors are the possible moves for the piece
+        :param position: the position (index) of the piece on the board (i, j)
+        :param vectors: list of the possible moves for the piece
         """
         pass
 
     def get_type(self) -> PieceType:
-        pass
+        return self._piece_type
+    
+    def get_color(self) -> PieceColor:
+        return self._color
