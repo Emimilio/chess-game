@@ -15,8 +15,7 @@ class Queen(Piece):
         if self.color == 1:
             return ' ♛ '
 
-    def check_moves(self, plateau, move):
+    def check_moves(self, move):
         rook = Rook(self.color)
         bish = Bishop(self.color)
-        futur_posi = rook.check_moves(plateau, move) + bish.get_valid_moves(plateau, move)
-        return futur_posi
+        return []
