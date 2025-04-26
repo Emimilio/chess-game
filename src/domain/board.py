@@ -37,6 +37,21 @@ class Board:
         plato += '     a   b   c   d   e   f   g   h\n'
         return plato
 
+    def get_board(self) -> list:
+        """
+        Get the current state of the board
+        :return: list of pieces on the board
+        """
+        board_state = []
+        for line in self.board:
+            for piece in line:
+                if piece is None:
+                    board_state.append(None)
+                else:
+                    board_state.append(piece.get_type())
+
+        return board_state
+    
     def remove_piece(self, x, y):
         
         piece = self.board[7-y][x]

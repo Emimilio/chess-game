@@ -21,5 +21,5 @@ if __name__ == "__main__":
     players = [player1, player2]
 
     print(game_board)
-    game_board.initialize_gui(players)
+    game_board.initialize_gui()
     print(game_board) 

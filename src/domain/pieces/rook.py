@@ -12,46 +12,46 @@ class Rook(Piece):
         if self._color == 1:
             return ' ♜ '
 
-    def check_moves(self, plateau, move):
+    def get_valid_moves(self, position):
 
         top = [
-            (move[0], move[1]+1),
-            (move[0], move[1]+2),
-            (move[0], move[1]+3),
-            (move[0], move[1]+4),
-            (move[0], move[1]+5),
-            (move[0], move[1]+6),
-            (move[0], move[1]+7)
+            (position[0], position[1]+1),
+            (position[0], position[1]+2),
+            (position[0], position[1]+3),
+            (position[0], position[1]+4),
+            (position[0], position[1]+5),
+            (position[0], position[1]+6),
+            (position[0], position[1]+7)
         ]
 
         bot = [
-            (move[0], move[1]-1),
-            (move[0], move[1]-2),
-            (move[0], move[1]-3),
-            (move[0], move[1]-4),
-            (move[0], move[1]-5),
-            (move[0], move[1]-6),
-            (move[0], move[1]-7)
+            (position[0], position[1]-1),
+            (position[0], position[1]-2),
+            (position[0], position[1]-3),
+            (position[0], position[1]-4),
+            (position[0], position[1]-5),
+            (position[0], position[1]-6),
+            (position[0], position[1]-7)
         ]
 
         right = [
-            (move[0]+1, move[1]),
-            (move[0]+2, move[1]),
-            (move[0]+3, move[1]),
-            (move[0]+4, move[1]),
-            (move[0]+5, move[1]),
-            (move[0]+6, move[1]),
-            (move[0]+7, move[1])
+            (position[0]+1, position[1]),
+            (position[0]+2, position[1]),
+            (position[0]+3, position[1]),
+            (position[0]+4, position[1]),
+            (position[0]+5, position[1]),
+            (position[0]+6, position[1]),
+            (position[0]+7, position[1])
         ]
 
         left = [
-            (move[0]-1, move[1]),
-            (move[0]-2, move[1]),
-            (move[0]-3, move[1]),
-            (move[0]-4, move[1]),
-            (move[0]-5, move[1]),
-            (move[0]-6, move[1]),
-            (move[0]-7, move[1])
+            (position[0]-1, position[1]),
+            (position[0]-2, position[1]),
+            (position[0]-3, position[1]),
+            (position[0]-4, position[1]),
+            (position[0]-5, position[1]),
+            (position[0]-6, position[1]),
+            (position[0]-7, position[1])
         ]
 
         futur_positions = []
