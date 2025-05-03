@@ -55,24 +55,6 @@ class BoardGui(tk.Frame):
         self.var = 0
         self.origin = []
 
-    # def __str__(self):
-    #     print('')
-    #     plato = ''
-    #     indice = 8
-    #     for line in self.plateau:
-    #         indice -= 1
-    #         sortie = f"{indice} |"
-    #         for case in line:
-    #             if case is None:
-    #                 sortie += '   '
-    #             else:
-    #                 sortie += case.__str__()
-    #             sortie += '|'
-
-    #         plato += f" {sortie}\n   ---------------------------------\n"
-    #     plato += '     a   b   c   d   e   f   g   h\n'
-    #     return plato
-
     def initialize_game(self, mode):
         """
         Mode is eather humain vs humain or humain vs bot
@@ -105,10 +87,10 @@ class BoardGui(tk.Frame):
 
     def _add_button(self, color: str, i: int, j: int, image: tk.PhotoImage) -> None:
 
-        button = tk.Button(self.parent, bg=color, text=f'{j, 7-i}', image=image, command=self._on_click(i, j))
+        button = tk.Button(self.parent, bg=color, text=f'{j, i}', image=image, command=self._on_click(i, j))
         button.config(command=lambda bt=button: self._on_click(i, j)) 
         button.grid(row=i, column=j)
-        self.buttons[(j, 7-i)] = button
+        self.buttons[(j, i)] = button
     
     def _on_click(self, i, j):
         print(f"button clicked at position: {i}, {j}")
@@ -124,9 +106,12 @@ class BoardGui(tk.Frame):
         :param valid_moves: list of valid positions (list contains Position objects)
         """ 
         for position in valid_positions:
-            button = self.buttons.get((position.i, position.j))
-            print("changing color of button")
-            button.config(bg='green')
+            print(f"valid position: {position.j}, {position.i}")
+            button = self.buttons.get((position.j, position.i))
+
+            if button:
+                print("changing color of button")
+                button.config(bg='green')
 
 
     
