@@ -8,25 +8,26 @@ current_path = pathlib.Path(__file__).parent.resolve()
 
 PHOTO_PATH = str(current_path.parent.parent / 'Chess_pieces') + '/'
 
-class BoardGui:
-    def __init__(self):
+class BoardGui(tk.Frame):
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.parent = parent
         self.controller = Controller()
 
-        self.root = tk.Tk()
         self.blank = itk.PhotoImage(file=PHOTO_PATH + 'blank.png')
-
-        b_pawn = itk.PhotoImage(file=PHOTO_PATH + 'Chess_pdt60.png')
-        w_pawn = itk.PhotoImage(file=PHOTO_PATH + 'Chess_plt60.png')
-        b_knight = itk.PhotoImage(file=PHOTO_PATH + 'Chess_ndt60.png')
-        w_knight = itk.PhotoImage(file=PHOTO_PATH + 'Chess_nlt60.png')
-        b_bish = itk.PhotoImage(file=PHOTO_PATH + 'Chess_BB.png')
-        w_bish = itk.PhotoImage(file=PHOTO_PATH + 'Chess_BW.png')
-        b_rook = itk.PhotoImage(file=PHOTO_PATH + 'Chess_rdt60.png')
-        w_rook = itk.PhotoImage(file=PHOTO_PATH + 'Chess_rlt60.png')
-        b_queen = itk.PhotoImage(file=PHOTO_PATH + 'Chess_qdt60.png')
-        w_queen = itk.PhotoImage(file=PHOTO_PATH + 'Chess_qlt60.png')
-        b_king = itk.PhotoImage(file=PHOTO_PATH + 'Chess_kdt60.png')
-        w_king = itk.PhotoImage(file=PHOTO_PATH + 'Chess_klt60.png')
+    
+        b_pawn = itk.PhotoImage(file=PHOTO_PATH + 'Chess_pdt60.png', master=parent)
+        w_pawn = itk.PhotoImage(file=PHOTO_PATH + 'Chess_plt60.png', master=parent)
+        b_knight = itk.PhotoImage(file=PHOTO_PATH + 'Chess_ndt60.png', master=parent)
+        w_knight = itk.PhotoImage(file=PHOTO_PATH + 'Chess_nlt60.png', master=parent)
+        b_bish = itk.PhotoImage(file=PHOTO_PATH + 'Chess_BB.png', master=parent)
+        w_bish = itk.PhotoImage(file=PHOTO_PATH + 'Chess_BW.png', master=parent)
+        b_rook = itk.PhotoImage(file=PHOTO_PATH + 'Chess_rdt60.png', master=parent)
+        w_rook = itk.PhotoImage(file=PHOTO_PATH + 'Chess_rlt60.png', master=parent)
+        b_queen = itk.PhotoImage(file=PHOTO_PATH + 'Chess_qdt60.png', master=parent)
+        w_queen = itk.PhotoImage(file=PHOTO_PATH + 'Chess_qlt60.png', master=parent)
+        b_king = itk.PhotoImage(file=PHOTO_PATH + 'Chess_kdt60.png', master=parent)
+        w_king = itk.PhotoImage(file=PHOTO_PATH + 'Chess_klt60.png', master=parent)
 
         self.pieces_imgs = {
             PieceColor.WHITE: {
@@ -81,12 +82,9 @@ class BoardGui:
         self.initialize_gui()
     
     def initialize_gui(self):
-        self.root.title('grid()')
-        self.root.geometry('570x570')
-        self.root.config(bg='black')
-
-        frame = tk.Frame(self.root)
-        frame.grid(padx=20, pady=20)
+        #self.title('grid()')
+        #self.geometry('570x570')
+        self.config(bg='black')
 
         board = self.controller.get_board_state()
 
@@ -98,17 +96,17 @@ class BoardGui:
                     tile_color = 'brown'
                      
                 if piece is None:
-                    self._add_button(frame, tile_color, i, j, self.blank)
+                    self._add_button(tile_color, i, j, self.blank)
                 else:
                     image = self.pieces_imgs.get(PieceColor.WHITE).get(piece)
-                    self._add_button(frame, tile_color, i, j, image)
+                    self._add_button(tile_color, i, j, image)
                         
-        self.root.mainloop()
+        self.mainloop()
 
-    def _add_button(self, frame: tk.Frame, color: str, i: int, j: int, image: tk.PhotoImage) -> None:
+    def _add_button(self, color: str, i: int, j: int, image: tk.PhotoImage) -> None:
 
-        button = tk.Button(frame, bg=color, text=f'{j, 7-i}', image=image, command=self._on_click(i, j))
-        button.config(command=lambda bt=button: self._on_click(button)) 
+        button = tk.Button(self.parent, bg=color, text=f'{j, 7-i}', image=image, command=self._on_click(i, j))
+        button.config(command=lambda bt=button: self._on_click(i, j)) 
         button.grid(row=i, column=j)
         self.buttons[(j, 7-i)] = button
     

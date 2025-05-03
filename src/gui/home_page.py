@@ -6,12 +6,9 @@ import pathlib
 current_path = pathlib.Path(__file__).parent.resolve()
 PHOTO_PATH = str(current_path.parent.parent / 'Chess_pieces') + '/'
 
-class HomePage:
-    def __init__(self, root=None):
-        if root is None:
-            self.root = tk.Tk()
-        else:
-            self.root = root
+class HomePage(tk.Frame):
+    def __init__(self, root):
+        self.root = root
             
         self.root.title('Chess Game')
         self.root.geometry('600x500')
