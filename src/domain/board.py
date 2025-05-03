@@ -1,6 +1,6 @@
 
 
-from .pieces import Pawn, Knight, Bishop, Rook, Queen, King, PieceColor
+from .pieces import Pawn, Knight, Bishop, Rook, Queen, King, PieceColor, Piece
 from .exceptions import ChessError
 
 
@@ -50,7 +50,7 @@ class Board:
                     line_state.append(None)
                 else:
                     line_state.append(piece.get_type())
-                    
+
             board_state.append(line_state)
 
         return board_state
@@ -69,7 +69,7 @@ class Board:
                 raise ChessError('You are trying to eat one of your own pieces')
             self.board[7-y][x] = piece
 
-    def get_piece(self, i, j):
+    def get_piece(self, i, j) -> Piece:
         """
         Get the valid moves for a piece at position (x, y)
         :param i: index of the row from 0 to 7

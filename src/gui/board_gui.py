@@ -112,6 +112,22 @@ class BoardGui(tk.Frame):
     
     def _on_click(self, i, j):
         print(f"button clicked at position: {i}, {j}")
+        valid_positions = self.controller.get_valid_moves(i, j)
+
+        self._display_valid_moves(valid_positions)
+
+    def _display_valid_moves(self, valid_positions: list) -> None:
+        """
+        Display the valid moves of the selected piece
+        by changeing the color of the buttons
         
+        :param valid_moves: list of valid positions (list contains Position objects)
+        """ 
+        for position in valid_positions:
+            button = self.buttons.get((position.i, position.j))
+            print("changing color of button")
+            button.config(bg='green')
+
+
     
         
