@@ -1,13 +1,13 @@
 
-from .piece import Piece
+from .piece import Piece, Position, PieceType
 
 class Pawn(Piece):
 
     def __init__(self, color):
-        super().__init__(color)
+        super().__init__(color, PieceType.PAWN)
         self.value = 1
         self.indice = 0
-        
+        self._first_move = True 
     
     def __str__(self):
         if self._color == 2:
@@ -15,17 +15,19 @@ class Pawn(Piece):
         if self._color == 1:
             return ' ♟ '
     
-    def check_moves(self, position):
-
+    def get_valid_moves(self, position: Position) -> list:
         moves = [
-            (position[0], position[1]+1),
-            (position[0]+1, position[1]+1),
-            (position[0]-1, position[1]+1),
+            Position(0, 1)
         ]
 
+        if self._first_move:
+            moves.append(Position(0, 2))
+        
         futur_positions = []
-        for pos in moves:
-            if pos[0] > 0 and pos[1] > 0 and pos[0] < 8 and pos[1] < 8:
-                futur_positions.append(pos)
 
+        for vector in moves:
+            futur_position = position + vector
+            if futur_position.is_in_board():
+                futur_positions.append(futur_position)
+        
         return futur_positions

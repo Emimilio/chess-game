@@ -6,10 +6,9 @@ from abc import ABC, abstractmethod
 
 class Piece(ABC):
 
-    def __init__(self, color: PieceColor, type: PieceType, moves: list):
+    def __init__(self, color: PieceColor, type: PieceType):
         self._color = color
         self._type = type
-        self._moves = moves
 
     @abstractmethod
     def get_valid_moves(self, position: Position) -> list:

@@ -44,11 +44,14 @@ class Board:
         """
         board_state = []
         for line in self.board:
+            line_state = []
             for piece in line:
                 if piece is None:
-                    board_state.append(None)
+                    line_state.append(None)
                 else:
-                    board_state.append(piece.get_type())
+                    line_state.append(piece.get_type())
+                    
+            board_state.append(line_state)
 
         return board_state
     

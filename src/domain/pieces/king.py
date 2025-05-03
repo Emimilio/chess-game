@@ -1,9 +1,9 @@
-from .piece import Piece
+from .piece import Piece, Position, PieceType
 
 class King(Piece):
 
     def __init__(self, color):
-        super().__init__(color)
+        super().__init__(color, PieceType.KING)
         self.value = 30
         self.indice = 5
 
@@ -13,21 +13,23 @@ class King(Piece):
         if self._color == 1:
             return ' ♚ '
 
-    def get_valid_moves(self, position):
-        valid_moves = [
-            (position[0]+1,position[1]+1),
-            (position[0],position[1]+1),
-            (position[0]-1,position[1]+1),
-            (position[0]-1,position[1]),
-            (position[0]-1,position[1]-1),
-            (position[0],position[1]-1),
-            (position[0]+1,position[1]-1),
-            (position[0]+1,position[1])
-        ]
+    def get_valid_moves(self, position: Position) -> list:
         
-        futur_positions = []
-        for posi in valid_moves:
-            if posi[0] > 0 and posi[1] > 0 and posi[0] < 8 and posi[1] < 8:
-                futur_positions.append(posi)
+        moves = [
+            Position(1, 1),
+            Position(1, 0),
+            Position(0, 1),
+            Position(-1, 1),
+            Position(-1, 0),
+            Position(-1, -1),
+            Position(0, -1),
+            Position(1, -1)
+        ]
 
+        futur_positions = []
+        for vector in moves:
+            futur_position = position + vector
+            if futur_position.is_in_board():
+                futur_positions.append(futur_position)
+        
         return futur_positions
