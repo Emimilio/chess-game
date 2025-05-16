@@ -1,49 +1,33 @@
 
-from .piece import Piece
+from .piece import Piece, Position, PieceType
 
 class Pawn(Piece):
 
     def __init__(self, color):
-        super().__init__(color)
+        super().__init__(color, PieceType.PAWN)
         self.value = 1
         self.indice = 0
-        
+        self._first_move = True 
     
     def __str__(self):
-        if self.color == 2:
+        if self._color == 2:
             return ' ♙ '
-        if self.color == 1:
+        if self._color == 1:
             return ' ♟ '
     
-    def check_moves(self, plateau, move):
-        if self.color == 1:
-            futur_posi = [(move[0], move[1]+1)]
-            eat_other = [(move[0]+1, move[1]+1), (move[0]-1, move[1]+1)]
-            if move[1] == 1:
-                futur_posi.append((move[0], move[1]+2))
-        else:
-            futur_posi = [(move[0], move[1]-1)]
-            eat_other = [(move[0]-1, move[1]-1), (move[0]+1, move[1]-1)]
-            if move[1] == 6:
-                futur_posi.append((move[0], move[1]-2))
+    def get_valid_moves(self, position: Position) -> list:
+        moves = [
+            Position(0, 1)
+        ]
 
-        positions = []
-        for posi in futur_posi:
-            if posi[1] not in [0, 1, 2, 3, 4, 5, 6, 7]:
-                continue
-            if plateau[7-posi[1]][posi[0]] is None:
-                positions.append(posi)
-                continue
-            if plateau[7-posi[1]][posi[0]].color == self.color:
-                continue
+        if self._first_move:
+            moves.append(Position(0, 2))
+        
+        futur_positions = []
 
-        for posi in eat_other:
-            if posi[1] not in range(8) or posi[0] not in range(8):
-                continue
-            if plateau[7-posi[1]][posi[0]] is None:
-                continue
-            if plateau[7-posi[1]][posi[0]].color == self.color:
-                continue
-            positions.append(posi)
-
-        return positions
+        for vector in moves:
+            futur_position = position + vector
+            if futur_position.is_in_board():
+                futur_positions.append(futur_position)
+        
+        return futur_positions

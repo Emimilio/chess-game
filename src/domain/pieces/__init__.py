@@ -5,3 +5,5 @@ from .bishop import Bishop
 from .rook import Rook
 from .queen import Queen
 from .king import King
+from .piece_color import PieceColor
+from .piece_type import PieceType
