@@ -1,5 +1,4 @@
-import sys
-from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, 
+from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
                                QRadioButton, QPushButton, QButtonGroup, QFrame)
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QPixmap, QFont

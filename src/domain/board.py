@@ -63,14 +63,12 @@ class Board:
     def get_piece(self, position: Position) -> Piece:
         """
         Get the valid moves for a piece at position (x, y)
-        :param i: index of the row from 0 to 7
-        :param j: index of the column from 0 to 7
+        :param position:
         """
+        if not position.is_in_board():
+            raise ChessError(f"Invalid position trying to get piece at position ({position.x}, {position.y})")
 
-        if position.y < 0 or position.y > 7 or position.x < 0 or position.x > 7:
-            raise ChessError('Invalid position')
-
-        return self.board[position.y][position.x]
+        return self.board[position.i][position.j]
 
     def get_board_state(self) -> list:
 

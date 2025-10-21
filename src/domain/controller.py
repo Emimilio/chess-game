@@ -18,8 +18,7 @@ class Controller:
     def get_valid_moves(self, position: Position) -> list:
         """
         Get the valid moves for a piece at position (x, y)
-        :param i: index of the column from 0 to 7
-        :param j: index of the row from 0 to 7
+        :param position:
         """
         piece = self.game.board.get_piece(position)
         valid_moves = []
