@@ -25,18 +25,10 @@ class Board:
         """
         return self.board
 
-    def remove_piece(self, x, y):
-        piece = self.board[7-y][x]
-        self.board[7-y][x] = None
-        return piece
-    
-    def place_piece(self, x, y, piece):
-        if self.board[7-y][x] == None:
-            self.board[7-y][x] = piece
-        else:
-            if self.board[7-y][x].color == piece.color:
-                raise ChessError('You are trying to eat one of your own pieces')
-            self.board[7-y][x] = piece
+    def move_piece(self, start_position: Position, end_position: Position):
+        piece = self.board[start_position.i][start_position.j]
+        self.board[start_position.i][start_position.j] = None
+        self.board[end_position.i][end_position.j] = piece
 
     def get_piece(self, position: Position) -> Piece:
         """

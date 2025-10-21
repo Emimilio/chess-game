@@ -23,8 +23,8 @@ class Controller:
         return self.game.board.get_valid_moves(position)
 
 
-    def select_piece(self, i: int, j: int) -> bool:
-        pass
+    def select_piece(self, position: Position):
+        self.game.select_piece(position)
 
     def get_board_state(self) -> list:
         """

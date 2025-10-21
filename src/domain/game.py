@@ -10,8 +10,9 @@ class Game:
         self.player1 = None
         self.player2 = None
         self.board = Board()
-        self.collors_turn = PieceColor.WHITE
+        self.current_color = PieceColor.WHITE
         self.selected_piece: Piece = None
+        self.selected_position: Position = None
     
     def initialize(self, mode):
         """
@@ -29,7 +30,20 @@ class Game:
 
     def select_piece(self, position: Position):
 
-        if self.selected_piece is not None:
-            valid_moves = self.board.get_valid_moves(self.selected_piece)
-        self.selected_piece = self.board.get_piece(position)
+        if self.selected_piece is None:
+            self.selected_position = position
+            self.selected_piece = self.board.get_piece(position)
+
+        else:
+            piece = self.board.get_piece(position)
+            valid_moves = self.board.get_valid_moves(self.selected_position)
+
+            if position in valid_moves:
+                self.board.move_piece(self.selected_position, position)
+
+            else:
+                if piece is not None:
+                    if piece.get_color() == self.current_color:
+                        self.selected_piece = piece
+                        self.selected_position = position
 

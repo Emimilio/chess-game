@@ -121,13 +121,57 @@ class BoardGui(QWidget):
         # Add button to layout and store reference
         self.layout.addWidget(button, i, j)
         self.buttons[(j, i)] = button
-    
+
+    def draw_board(self) -> None:
+        """Draw the chess board with current piece positions"""
+        board = self.controller.get_board_state()
+        
+        for i, line in enumerate(board):
+            for j, piece in enumerate(line):
+                button = self.buttons.get((j, i))
+                if button:
+                    # Determine tile color
+                    if (i+j) % 2 == 0:
+                        tile_color = '#F0D9B5'  # Light squares
+                    else:
+                        tile_color = '#B58863'  # Dark squares
+                    
+                    # Reset button style to default
+                    button.setStyleSheet(f"""
+                        QPushButton {{
+                            background-color: {tile_color};
+                            border: 1px solid #000;
+                        }}
+                        QPushButton:hover {{
+                            border: 2px solid #333;
+                        }}
+                    """)
+                    
+                    # Set the appropriate piece image
+                    if piece is None:
+                        # Empty square - set blank image or no icon
+                        if self.blank and not self.blank.isNull():
+                            button.setIcon(QIcon(self.blank))
+                            button.setIconSize(self.blank.size())
+                        else:
+                            button.setIcon(QIcon())  # Clear icon
+                    else:
+                        # Square has a piece - set piece image
+                        image = self.pieces_imgs.get(piece.get_color()).get(piece.get_type())
+                        if image and not image.isNull():
+                            button.setIcon(QIcon(image))
+                            button.setIconSize(image.size())
+                        else:
+                            button.setIcon(QIcon())  # Clear icon if image not found
+
     def _on_click(self, i, j):
         """Handle button click"""
         print(f"Button clicked at position: {j}, {i}")
         position = Position.convert_gui_pos_to_chess_position(i, j)
         valid_positions = self.controller.get_valid_moves(position)
+        self.controller.select_piece(position)
 
+        self.draw_board()
         self._display_valid_moves(valid_positions)
 
     def _display_valid_moves(self, valid_positions: list) -> None:
