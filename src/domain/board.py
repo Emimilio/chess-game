@@ -2,6 +2,7 @@
 
 from .pieces import Pawn, Knight, Bishop, Rook, Queen, King, PieceColor, Piece
 from .exceptions import ChessError
+from .position import Position
 
 
 class Board:
@@ -42,19 +43,9 @@ class Board:
         Get the current state of the board
         :return: list of pieces on the board
         """
-        board_state = []
-        for line in self.board:
-            line_state = []
-            for piece in line:
-                if piece is None:
-                    line_state.append(None)
-                else:
-                    line_state.append(piece.get_type())
 
-            board_state.append(line_state)
+        return self.board
 
-        return board_state
-    
     def remove_piece(self, x, y):
         
         piece = self.board[7-y][x]
@@ -69,18 +60,18 @@ class Board:
                 raise ChessError('You are trying to eat one of your own pieces')
             self.board[7-y][x] = piece
 
-    def get_piece(self, i, j) -> Piece:
+    def get_piece(self, position: Position) -> Piece:
         """
         Get the valid moves for a piece at position (x, y)
         :param i: index of the row from 0 to 7
         :param j: index of the column from 0 to 7
         """
 
-        if i < 0 or i > 7 or j < 0 or j > 7:
+        if position.y < 0 or position.y > 7 or position.x < 0 or position.x > 7:
             raise ChessError('Invalid position')
-        
-        return self.board[7-i][j]
-    
+
+        return self.board[position.y][position.x]
+
     def get_board_state(self) -> list:
 
         board = []

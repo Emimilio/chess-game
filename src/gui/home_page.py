@@ -1,100 +1,166 @@
-import tkinter as tk
-from tkinter import ttk, messagebox
-from PIL import Image, ImageTk
+import sys
+from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, 
+                               QRadioButton, QPushButton, QButtonGroup, QFrame)
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QPixmap, QFont
 import pathlib
 
 current_path = pathlib.Path(__file__).parent.resolve()
 PHOTO_PATH = str(current_path.parent.parent / 'Chess_pieces') + '/'
 
-class HomePage(tk.Frame):
-    def __init__(self, root):
-        self.root = root
-            
-        self.root.title('Chess Game')
-        self.root.geometry('600x500')
-        self.root.config(bg='#2c3e50')
+class HomePage(QWidget):
+    # Signal to emit when game should start
+    game_started = Signal(str)
+    
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle('Chess Game')
+        self.setFixedSize(600, 500)
+        self.setStyleSheet("background-color: #2c3e50;")
         
-        self.game_mode = tk.StringVar(value="human")
+        self.game_mode = "human"  # Default mode
         self.callback = None
         
         self._create_widgets()
         
     def _create_widgets(self):
-        # Main frame
-        main_frame = tk.Frame(self.root, bg='#2c3e50', padx=20, pady=20)
-        main_frame.pack(expand=True, fill=tk.BOTH)
+        # Main layout
+        main_layout = QVBoxLayout()
+        main_layout.setContentsMargins(40, 40, 40, 40)
+        main_layout.setSpacing(30)
         
         # Title
-        title_label = tk.Label(main_frame, text="Chess Game", 
-                              font=("Arial", 24, "bold"),
-                              fg='white', bg='#2c3e50')
-        title_label.pack(pady=(0, 30))
+        title_label = QLabel("Chess Game")
+        title_label.setAlignment(Qt.AlignCenter)
+        title_label.setFont(QFont("Arial", 24, QFont.Bold))
+        title_label.setStyleSheet("color: white; margin-bottom: 20px;")
+        main_layout.addWidget(title_label)
         
-        # Try to load chess logo
+        # Logo section
+        logo_layout = QHBoxLayout()
+        logo_layout.setAlignment(Qt.AlignCenter)
+        
         try:
-            self.logo = ImageTk.PhotoImage(file=PHOTO_PATH + 'Chess_kdt60.png')
-            
-            logo_label = tk.Label(main_frame, image=self.logo, bg='#2c3e50')
-            logo_label.pack(pady=(0, 30))
+            # Try to load chess logo
+            pixmap = QPixmap(PHOTO_PATH + 'chess_logo.png')
+            if not pixmap.isNull():
+                pixmap = pixmap.scaled(150, 150, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+                logo_label = QLabel()
+                logo_label.setPixmap(pixmap)
+                logo_label.setAlignment(Qt.AlignCenter)
+                logo_layout.addWidget(logo_label)
+            else:
+                raise FileNotFoundError
         except:
-            # Logo not found, display text instead
-            logo_label = tk.Label(main_frame, text="♞ ♟ ♚ ♛ ♝ ♜", 
-                                 font=("Arial", 30),
-                                 fg='white', bg='#2c3e50')
-            logo_label.pack(pady=(0, 30))
+            # Logo not found, display chess symbols
+            logo_label = QLabel("♞ ♟ ♚ ♛ ♝ ♜")
+            logo_label.setAlignment(Qt.AlignCenter)
+            logo_label.setFont(QFont("Arial", 30))
+            logo_label.setStyleSheet("color: white;")
+            logo_layout.addWidget(logo_label)
         
-        # Mode selection frame
-        mode_frame = tk.Frame(main_frame, bg='#2c3e50', pady=20)
-        mode_frame.pack(fill=tk.X)
+        main_layout.addLayout(logo_layout)
         
-        mode_label = tk.Label(mode_frame, text="Select Game Mode:", 
-                             font=("Arial", 14),
-                             fg='white', bg='#2c3e50')
-        mode_label.pack(anchor=tk.W, pady=(0, 10))
+        # Game mode selection frame
+        mode_frame = QFrame()
+        mode_frame.setStyleSheet("""
+            QFrame {
+                background-color: #34495e;
+                border-radius: 10px;
+                padding: 20px;
+            }
+        """)
+        
+        mode_layout = QVBoxLayout(mode_frame)
+        mode_layout.setSpacing(15)
+        
+        # Mode selection title
+        mode_title = QLabel("Select Game Mode:")
+        mode_title.setFont(QFont("Arial", 14, QFont.Bold))
+        mode_title.setStyleSheet("color: white; margin-bottom: 10px;")
+        mode_layout.addWidget(mode_title)
         
         # Radio buttons for game mode
-        human_radio = tk.Radiobutton(mode_frame, text="Human vs Human", 
-                                    variable=self.game_mode, value="human",
-                                    font=("Arial", 12),
-                                    fg='white', bg='#2c3e50',
-                                    selectcolor='#34495e')
-        human_radio.pack(anchor=tk.W, pady=5)
+        self.button_group = QButtonGroup()
         
-        bot_radio = tk.Radiobutton(mode_frame, text="Human vs Bot", 
-                                  variable=self.game_mode, value="bot",
-                                  font=("Arial", 12),
-                                  fg='white', bg='#2c3e50',
-                                  selectcolor='#34495e')
-        bot_radio.pack(anchor=tk.W, pady=5)
+        self.human_radio = QRadioButton("Human vs Human")
+        self.human_radio.setChecked(True)  # Default selection
+        self.human_radio.setFont(QFont("Arial", 12))
+        self.human_radio.setStyleSheet("""
+            QRadioButton {
+                color: white;
+                spacing: 10px;
+            }
+            QRadioButton::indicator {
+                width: 15px;
+                height: 15px;
+            }
+            QRadioButton::indicator:unchecked {
+                border: 2px solid #bdc3c7;
+                border-radius: 7px;
+                background-color: transparent;
+            }
+            QRadioButton::indicator:checked {
+                border: 2px solid #27ae60;
+                border-radius: 7px;
+                background-color: #27ae60;
+            }
+        """)
+        self.human_radio.toggled.connect(lambda checked: self._on_mode_change("human") if checked else None)
+        
+        self.bot_radio = QRadioButton("Human vs Bot")
+        self.bot_radio.setFont(QFont("Arial", 12))
+        self.bot_radio.setStyleSheet(self.human_radio.styleSheet())
+        self.bot_radio.toggled.connect(lambda checked: self._on_mode_change("bot") if checked else None)
+        
+        self.button_group.addButton(self.human_radio)
+        self.button_group.addButton(self.bot_radio)
+        
+        mode_layout.addWidget(self.human_radio)
+        mode_layout.addWidget(self.bot_radio)
+        
+        main_layout.addWidget(mode_frame)
         
         # Start button
-        start_button = tk.Button(main_frame, text="Start Game", 
-                               command=self.start_game,
-                               font=("Arial", 14, "bold"),
-                               bg='#27ae60', fg='white',
-                               padx=20, pady=10,
-                               activebackground='#2ecc71')
-        start_button.pack(pady=30)
+        start_button = QPushButton("Start Game")
+        start_button.setFont(QFont("Arial", 14, QFont.Bold))
+        start_button.setFixedHeight(50)
+        start_button.setStyleSheet("""
+            QPushButton {
+                background-color: #27ae60;
+                color: white;
+                border: none;
+                border-radius: 25px;
+                padding: 10px 20px;
+            }
+            QPushButton:hover {
+                background-color: #2ecc71;
+            }
+            QPushButton:pressed {
+                background-color: #1e8449;
+            }
+        """)
+        start_button.clicked.connect(self.start_game)
+        
+        # Center the start button
+        button_layout = QHBoxLayout()
+        button_layout.addStretch()
+        button_layout.addWidget(start_button)
+        button_layout.addStretch()
+        
+        main_layout.addLayout(button_layout)
+        main_layout.addStretch()  # Push everything up
+        
+        self.setLayout(main_layout)
+        
+    def _on_mode_change(self, mode):
+        """Handle game mode selection change"""
+        self.game_mode = mode
+        print(f"Game mode changed to: {mode}")
         
     def start_game(self):
-        if self.callback:
-            self.callback(self.game_mode.get())
-        else:
-            print("Callback not set")
-            
-    def set_callback(self, callback):
-        """Set the callback function to be called when the start button is pressed"""
-        self.callback = callback
+        """Handle start game button click"""
+        print(f"Starting game in {self.game_mode} mode")
         
-    def show(self):
-        """Show the home page"""
-        self.root.mainloop()
-        
-    def hide(self):
-        """Hide the home page"""
-        self.root.withdraw()
-        
-    def destroy(self):
-        """Destroy the home page"""
-        self.root.destroy()
-    
+        self.game_started.emit(self.game_mode)
+

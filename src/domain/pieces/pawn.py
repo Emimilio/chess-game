@@ -16,13 +16,11 @@ class Pawn(Piece):
             return ' ♟ '
     
     def get_valid_moves(self, position: Position) -> list:
-        moves = [
-            Position(0, 1)
-        ]
+        moves = [Position(1, 0)]
 
         if self._first_move:
-            moves.append(Position(0, 2))
-        
+            moves.append(Position(2, 0))
+
         futur_positions = []
 
         for vector in moves:

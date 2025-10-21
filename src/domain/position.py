@@ -11,8 +11,8 @@ class Position:
         """
         self.i = i
         self.j = j
-        self.x = i
-        self.y = BOARD_SIZE - j - 1
+        self.x = j
+        self.y = BOARD_SIZE - i - 1
 
     def __add__(self, other: Position) -> Position:
         return Position(self.i + other.i, self.j + other.j)
