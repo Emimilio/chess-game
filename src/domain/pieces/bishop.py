@@ -7,7 +7,7 @@ class Bishop(Piece):
         self.value = 3
         self.indice = 2
 
-    def get_valid_moves(self, position: Position) -> list:
+    def get_valid_moves(self, position: Position, board) -> list:
         moves = [
             Position(1, 1),
             Position(1, -1),
@@ -19,7 +19,16 @@ class Bishop(Piece):
         for vector in moves:
             futur_position = position + vector
             while futur_position.is_in_board():
-                futur_positions.append(futur_position)
+                piece = board.get_piece(futur_position)
+
+                if piece is None:
+                    futur_positions.append(futur_position)
+                elif piece.get_color() != self.get_color():
+                    futur_positions.append(futur_position)
+                    break
+                else:
+                    break
+
                 futur_position += vector
 
         return futur_positions

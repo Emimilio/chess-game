@@ -1,5 +1,6 @@
 from .piece import Piece, Position, PieceType
 
+
 class Rook(Piece):
     def __init__(self, color):
         super().__init__(color, PieceType.ROOK)
@@ -12,7 +13,7 @@ class Rook(Piece):
         if self._color == 1:
             return ' ♜ '
 
-    def get_valid_moves(self, position):
+    def get_valid_moves(self, position: Position, board) -> list[Position]:
 
         moves = [
             Position(0, 1),
@@ -25,7 +26,16 @@ class Rook(Piece):
         for vector in moves:
             futur_position = position + vector
             while futur_position.is_in_board():
-                futur_positions.append(futur_position)
+                piece = board.get_piece(futur_position)
+
+                if piece is None:
+                    futur_positions.append(futur_position)
+                elif piece.get_color() != self.get_color():
+                    futur_positions.append(futur_position)
+                    break
+                else:
+                    break
+
                 futur_position += vector
 
         return futur_positions

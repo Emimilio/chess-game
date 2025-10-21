@@ -53,23 +53,5 @@ class Board:
         if piece is None:
             return []
 
-        futur_positions = piece.get_valid_moves(position)
-        valid_moves = self.remove_invalid_moves(piece.get_color(), futur_positions)
-
-        return valid_moves
-
-    def remove_invalid_moves(self, color: PieceColor, futur_positions: list[Position]) -> list[Position]:
-
-        vaild_moves = []
-        for futur_position in futur_positions:
-            piece = self.get_piece(futur_position)
-
-            if piece is None:
-                vaild_moves.append(futur_position)
-            elif piece.get_color() != color:
-                vaild_moves.append(futur_position)
-
-        return vaild_moves
-
-
+        return piece.get_valid_moves(position, self)
 

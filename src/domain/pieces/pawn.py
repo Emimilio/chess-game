@@ -10,7 +10,7 @@ class Pawn(Piece):
         self.indice = 0
         self._first_move = True 
 
-    def get_valid_moves(self, position: Position) -> list:
+    def get_valid_moves(self, position: Position, board) -> list:
         moves = [Position(0, 1)]
 
         if self._first_move:

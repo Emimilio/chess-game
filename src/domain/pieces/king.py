@@ -7,13 +7,7 @@ class King(Piece):
         self.value = 30
         self.indice = 5
 
-    def __str__(self):
-        if self._color == 2:
-            return ' ♔ '
-        if self._color == 1:
-            return ' ♚ '
-
-    def get_valid_moves(self, position: Position) -> list:
+    def get_valid_moves(self, position: Position, board) -> list:
         
         moves = [
             Position(1, 1),
@@ -30,6 +24,11 @@ class King(Piece):
         for vector in moves:
             futur_position = position + vector
             if futur_position.is_in_board():
-                futur_positions.append(futur_position)
-        
+                piece = board.get_piece(futur_position)
+
+                if piece is None:
+                    futur_positions.append(futur_position)
+                elif piece.get_color() != self.get_color():
+                    futur_positions.append(futur_position)
+
         return futur_positions

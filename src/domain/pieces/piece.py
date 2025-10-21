@@ -11,7 +11,7 @@ class Piece(ABC):
         self._type = type
 
     @abstractmethod
-    def get_valid_moves(self, position: Position) -> list:
+    def get_valid_moves(self, position: Position, board) -> list:
         """
         Get the valid moves for a piece at a given position
         The vectors are the possible moves for the piece
