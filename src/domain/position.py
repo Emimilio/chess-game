@@ -25,6 +25,9 @@ class Position:
     
     def __rsub__(self, other: Position) -> Position:
         return Position(self.x - other.x, self.y - other.y)
+
+    def __eq__(self, other: Position) -> bool:
+        return self.x == other.x and self.y == other.y
     
     def is_in_board(self) -> bool:
         """

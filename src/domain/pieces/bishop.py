@@ -7,14 +7,7 @@ class Bishop(Piece):
         self.value = 3
         self.indice = 2
 
-    def __str__(self):
-        if self._color == 2:
-            return ' ♗ '
-        if self._color == 1:
-            return ' ♝ '
-
     def get_valid_moves(self, position: Position) -> list:
-        
         moves = [
             Position(1, 1),
             Position(1, -1),

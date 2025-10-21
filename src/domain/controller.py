@@ -20,14 +20,9 @@ class Controller:
         Get the valid moves for a piece at position (x, y)
         :param position:
         """
-        piece = self.game.board.get_piece(position)
-        valid_moves = []
+        return self.game.board.get_valid_moves(position)
 
-        if piece:
-           valid_moves = piece.get_valid_moves(position)
 
-        return valid_moves
-    
     def select_piece(self, i: int, j: int) -> bool:
         pass
 

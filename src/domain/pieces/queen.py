@@ -7,12 +7,6 @@ class Queen(Piece):
         self.value = 9
         self.indice = 4
 
-    def __str__(self):
-        if self._color == 2:
-            return ' ♕ '
-        if self._color == 1:
-            return ' ♛ '
-
     def get_valid_moves(self, position: Position) -> list:
         moves = [
             Position(0, 1),

@@ -1,5 +1,3 @@
-
-
 from .pieces import Pawn, Knight, Bishop, Rook, Queen, King, PieceColor, Piece
 from .exceptions import ChessError
 from .position import Position
@@ -20,39 +18,19 @@ class Board:
             [Rook(white), Knight(white), Bishop(white), Queen(white), King(white), Bishop(white), Knight(white), Rook(white)]
         ]
 
-    def __str__(self):
-        print('')
-        plato = ''
-        indice = 8
-        for line in self.board:
-            indice -= 1
-            sortie = f"{indice} |"
-            for case in line:
-                if case is None:
-                    sortie += '   '
-                else:
-                    sortie += case.__str__()
-                sortie += '|'
-
-            plato += f" {sortie}\n   ---------------------------------\n"
-        plato += '     a   b   c   d   e   f   g   h\n'
-        return plato
-
     def get_board(self) -> list:
         """
         Get the current state of the board
         :return: list of pieces on the board
         """
-
         return self.board
 
     def remove_piece(self, x, y):
-        
         piece = self.board[7-y][x]
         self.board[7-y][x] = None
         return piece
     
-    def place_piece(self,x ,y , piece):
+    def place_piece(self, x, y, piece):
         if self.board[7-y][x] == None:
             self.board[7-y][x] = piece
         else:
@@ -70,16 +48,28 @@ class Board:
 
         return self.board[position.i][position.j]
 
-    def get_board_state(self) -> list:
+    def get_valid_moves(self, position: Position) -> list:
+        piece = self.get_piece(position)
+        if piece is None:
+            return []
 
-        board = []
-        for line in self.board:
-            board_line = []
+        futur_positions = piece.get_valid_moves(position)
+        valid_moves = self.remove_invalid_moves(piece.get_color(), futur_positions)
 
-            for piece in line:
-                if piece is None:
-                    board_line.append(None)
-                else:
-                    board_line.append(piece.get_type())
-        
-        return board
+        return valid_moves
+
+    def remove_invalid_moves(self, color: PieceColor, futur_positions: list[Position]) -> list[Position]:
+
+        vaild_moves = []
+        for futur_position in futur_positions:
+            piece = self.get_piece(futur_position)
+
+            if piece is None:
+                vaild_moves.append(futur_position)
+            elif piece.get_color() != color:
+                vaild_moves.append(futur_position)
+
+        return vaild_moves
+
+
+
