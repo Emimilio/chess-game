@@ -9,6 +9,8 @@ class Piece(ABC):
     def __init__(self, color: PieceColor, type: PieceType):
         self._color = color
         self._type = type
+        self.sliding_moves = []
+        self.fixed_moves = []
 
     @abstractmethod
     def get_valid_moves(self, position: Position, board) -> list:
@@ -25,3 +27,43 @@ class Piece(ABC):
     
     def get_color(self) -> PieceColor:
         return self._color
+
+    def get_valid_fixed_moves(self, position: Position, board) -> list:
+
+        futur_positions = []
+        for vector in self.fixed_moves:
+            futur_position = position + vector
+
+            if futur_position.is_in_board():
+                piece = board.get_piece(futur_position)
+
+                if piece is None:
+                    futur_positions.append(futur_position)
+                elif piece.get_color() != self.get_color():
+                    futur_positions.append(futur_position)
+
+        return futur_positions
+
+
+    def get_valid_sliding_moves(self, position: Position, board) -> list:
+
+        futur_positions = []
+        for vector in self.sliding_moves:
+            futur_position = position + vector
+
+            while futur_position.is_in_board():
+
+                piece = board.get_piece(futur_position)
+
+                if piece is None:
+                    futur_positions.append(futur_position)
+                elif piece.get_color() != self.get_color():
+                    futur_positions.append(futur_position)
+                    break
+                else:
+                    break
+
+                futur_position += vector
+
+        return futur_positions
+

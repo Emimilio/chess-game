@@ -36,7 +36,7 @@ class Board:
         :param position:
         """
         if not position.is_in_board():
-            raise ChessError(f"Invalid position trying to get piece at position ({position.x}, {position.y})")
+            return None
 
         return self.board[position.i][position.j]
 
