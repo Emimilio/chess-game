@@ -10,7 +10,8 @@ class Game:
         self.player1 = None
         self.player2 = None
         self.board = Board()
-        self.current_color = PieceColor.WHITE
+        self.colors = [PieceColor.WHITE, PieceColor.BLACK]
+        self.turn_index = 0
         self.selected_piece: Piece = None
         self.selected_position: Position = None
     
@@ -28,22 +29,35 @@ class Game:
         else:
             player2 = Player(PieceColor.BLACK)
 
-    def select_piece(self, position: Position):
+    def select_piece(self, position_clicked: Position):
 
-        if self.selected_piece is None:
-            self.selected_position = position
-            self.selected_piece = self.board.get_piece(position)
+        piece_clicked = self.board.get_piece(position_clicked)
 
-        else:
-            piece = self.board.get_piece(position)
+        if self.selected_piece is None and piece_clicked is None:
+            return
+
+        elif self.selected_piece is None and piece_clicked is not None:
+            if piece_clicked.get_color() == self.get_current_colors_turn():
+                self.selected_piece = piece_clicked
+                self.selected_position = position_clicked
+
+        elif self.selected_piece is not None:
+            if piece_clicked is not None:
+                if piece_clicked.get_color() == self.get_current_colors_turn():
+                    self.selected_piece = piece_clicked
+                    self.selected_position = position_clicked
+                    return
+
             valid_moves = self.board.get_valid_moves(self.selected_position)
 
-            if position in valid_moves:
-                self.board.move_piece(self.selected_position, position)
+            if position_clicked in valid_moves:
+                self.board.move_piece(self.selected_position, position_clicked)
+                self.change_current_colors_turn()
 
-            else:
-                if piece is not None:
-                    if piece.get_color() == self.current_color:
-                        self.selected_piece = piece
-                        self.selected_position = position
+
+    def get_current_colors_turn(self):
+        return self.colors[self.turn_index]
+
+    def change_current_colors_turn(self):
+        self.turn_index = (self.turn_index % len(self.colors)) - 1
 
