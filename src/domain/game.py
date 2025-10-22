@@ -1,4 +1,3 @@
-from .players import Player, Bot
 from .board import Board
 from .pieces import PieceColor
 from .position import Position
@@ -21,13 +20,6 @@ class Game:
         mode: str = 'human' or 'bot'
         """
         self.board = Board()
-        
-        player1 = Player(PieceColor.WHITE)
-
-        if mode == 'bot':
-            player2 = Bot(PieceColor.BLACK)
-        else:
-            player2 = Player(PieceColor.BLACK)
 
     def select_piece(self, position_clicked: Position):
 
@@ -69,3 +61,5 @@ class Game:
     def change_current_colors_turn(self):
         self.turn_index = (self.turn_index % len(self.colors)) - 1
 
+    def check_win(self):
+        pass

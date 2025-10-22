@@ -122,7 +122,7 @@ class BoardGui(QWidget):
         self.layout.addWidget(button, i, j)
         self.buttons[(j, i)] = button
 
-    def draw_board(self) -> None:
+    def draw_board(self, valid_moves: list[Position]) -> None:
         """Draw the chess board with current piece positions"""
         board = self.controller.get_board_state()
         
@@ -164,15 +164,16 @@ class BoardGui(QWidget):
                         else:
                             button.setIcon(QIcon())  # Clear icon if image not found
 
+        self._reset_button_colors()
+        self._display_valid_moves(valid_moves)
+
     def _on_click(self, i, j):
         """Handle button click"""
         print(f"Button clicked at position: {j}, {i}")
         position = Position.convert_gui_pos_to_chess_position(i, j)
-        self.controller.select_piece(position)
-        valid_positions = self.controller.get_valid_moves()
+        valid_positions = self.controller.handle_square_click(position)
 
-        self.draw_board()
-        self._display_valid_moves(valid_positions)
+        self.draw_board(valid_positions)
 
     def _display_valid_moves(self, valid_positions: list) -> None:
         """
@@ -181,9 +182,7 @@ class BoardGui(QWidget):
         
         :param valid_positions: list of valid positions (list contains Position objects)
         """ 
-        # First, reset all buttons to their original colors
-        self._reset_button_colors()
-        
+
         for position in valid_positions:
             button = self.buttons.get((position.j, position.i))
             if button:
