@@ -36,14 +36,7 @@ class Board:
         :param position:
         """
         if not position.is_in_board():
-            return None
+            raise ChessError(f"Invalid position: {position.x}, {position.y}")
 
         return self.board[position.i][position.j]
-
-    def get_valid_moves(self, position: Position) -> list:
-        piece = self.get_piece(position)
-        if piece is None:
-            return []
-
-        return piece.get_valid_moves(position, self)
 

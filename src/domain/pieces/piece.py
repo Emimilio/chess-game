@@ -44,7 +44,6 @@ class Piece(ABC):
 
         return futur_positions
 
-
     def get_valid_sliding_moves(self, position: Position, board) -> list:
 
         futur_positions = []

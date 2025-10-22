@@ -15,13 +15,12 @@ class Controller:
         """
         self.game.initialize(mode)
 
-    def get_valid_moves(self, position: Position) -> list:
+    def get_valid_moves(self) -> list:
         """
         Get the valid moves for a piece at position (x, y)
         :param position:
         """
-        return self.game.board.get_valid_moves(position)
-
+        return self.game.get_valid_moves()
 
     def select_piece(self, position: Position):
         self.game.select_piece(position)

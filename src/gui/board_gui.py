@@ -168,8 +168,8 @@ class BoardGui(QWidget):
         """Handle button click"""
         print(f"Button clicked at position: {j}, {i}")
         position = Position.convert_gui_pos_to_chess_position(i, j)
-        valid_positions = self.controller.get_valid_moves(position)
         self.controller.select_piece(position)
+        valid_positions = self.controller.get_valid_moves()
 
         self.draw_board()
         self._display_valid_moves(valid_positions)

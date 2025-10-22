@@ -48,12 +48,20 @@ class Game:
                     self.selected_position = position_clicked
                     return
 
-            valid_moves = self.board.get_valid_moves(self.selected_position)
+            valid_moves = self.selected_piece.get_valid_moves(self.selected_position, self.board)
 
             if position_clicked in valid_moves:
                 self.board.move_piece(self.selected_position, position_clicked)
+                self.selected_piece = None
+                self.selected_position = None
                 self.change_current_colors_turn()
 
+    def get_valid_moves(self):
+        valid_moves = []
+        if self.selected_piece is not None:
+            valid_moves = self.selected_piece.get_valid_moves(self.selected_position, self.board)
+
+        return valid_moves
 
     def get_current_colors_turn(self):
         return self.colors[self.turn_index]
