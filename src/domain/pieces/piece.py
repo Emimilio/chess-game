@@ -22,7 +22,6 @@ class Piece(ABC):
         """
         pass
 
-    @abstractmethod
     def can_eat_king(self, position: Position, board) -> bool:
 
         valid_moves = self.get_valid_moves(position, board)

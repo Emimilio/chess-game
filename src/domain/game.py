@@ -48,6 +48,9 @@ class Game:
                 self.selected_position = None
                 self.change_current_colors_turn()
 
+                color = self.get_current_colors_turn()
+                print(f"king of color: {color} is in check: {self.board.is_king_in_check(color)}")
+
     def get_valid_moves(self):
         valid_moves = []
         if self.selected_piece is not None:

@@ -40,7 +40,7 @@ class Board:
 
         return self.board[position.i][position.j]
 
-    def get_piece_position(self, piece_type, piece_color ) -> Position:
+    def get_piece_position(self, piece_type: PieceColor, piece_color: PieceColor ) -> Position:
 
         for i, row in enumerate(self.board):
             for j, piece in enumerate(row):
@@ -50,3 +50,22 @@ class Board:
 
                 if piece.get_color() == piece_color and piece.get_type() == piece_type:
                     return Position.convert_gui_pos_to_chess_position(i, j)
+
+    def is_king_in_check(self, piece_color: PieceColor) -> bool:
+        oponnent_color = PieceColor.get_oposit_color(piece_color)
+
+        for i, row in enumerate(self.board):
+            for j, piece in enumerate(row):
+
+                if piece is None:
+                    continue
+
+                if piece.get_color() == oponnent_color:
+
+                    poisition = Position.convert_gui_pos_to_chess_position(i, j)
+                    can_eat_king = piece.can_eat_king(poisition, self)
+
+                    if can_eat_king:
+                        return True
+
+        return False
