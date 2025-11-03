@@ -11,7 +11,10 @@ class Bishop(Piece):
             Position(-1, -1)
         ]
 
-    def get_valid_moves(self, position: Position, board) -> list:
+    def get_default_moves(self, position: Position, board) -> list:
         futur_positions = self.get_valid_sliding_moves(position, board)
 
         return futur_positions
+
+    def copy(self):
+        return Bishop(self.get_color())

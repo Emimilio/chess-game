@@ -69,3 +69,18 @@ class Board:
                         return True
 
         return False
+
+    def copy(self):
+        new_board = Board()
+
+        board_copy = []
+        for row in self.board:
+            board_copy.append([])
+            for piece in row:
+                board_copy[-1].append(piece.copy() if piece is not None else None)
+
+        new_board.board = board_copy
+        return new_board
+
+
+

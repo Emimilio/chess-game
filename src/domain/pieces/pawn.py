@@ -11,7 +11,7 @@ class Pawn(Piece):
         self.BLACK_PAWN_ROW_NUMBER = 6
         self.WHITE_PAWN_ROW_NUMBER = 1
 
-    def get_valid_moves(self, position: Position, board) -> list:
+    def get_default_moves(self, position: Position, board) -> list:
         moves = self.fixed_moves.copy()
 
         if self.is_first_move(position):
@@ -59,3 +59,6 @@ class Pawn(Piece):
 
         else:
             return pawn_position.y == self.WHITE_PAWN_ROW_NUMBER
+
+    def copy(self):
+        return Pawn(self.get_color())

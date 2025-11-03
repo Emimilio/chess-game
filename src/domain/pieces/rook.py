@@ -11,7 +11,10 @@ class Rook(Piece):
             Position(-1,0)
         ]
 
-    def get_valid_moves(self, position: Position, board) -> list[Position]:
+    def get_default_moves(self, position: Position, board) -> list[Position]:
         futur_positions = self.get_valid_sliding_moves(position, board)
 
         return futur_positions
+
+    def copy(self):
+        return Rook(self.get_color())

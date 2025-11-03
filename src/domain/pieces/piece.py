@@ -13,7 +13,7 @@ class Piece(ABC):
         self.fixed_moves = []
 
     @abstractmethod
-    def get_valid_moves(self, position: Position, board) -> list:
+    def get_default_moves(self, position: Position, board) -> list:
         """
         Get the valid moves for a piece at a given position
         The vectors are the possible moves for the piece
@@ -22,14 +22,32 @@ class Piece(ABC):
         """
         pass
 
+    def get_valid_moves(self, position: Position, board) -> list:
+
+        valid_moves = self.get_default_moves(position, board)
+
+        return self.remove_invalid_moves(position, valid_moves, board)
+
     def can_eat_king(self, position: Position, board) -> bool:
 
-        valid_moves = self.get_valid_moves(position, board)
+        valid_moves = self.get_default_moves(position, board)
         oponent_color = PieceColor.get_oposit_color(self.get_color())
 
         oponent_king_position = board.get_piece_position(PieceType.KING, oponent_color)
 
         return oponent_king_position in valid_moves
+
+    def remove_invalid_moves(self, position: Position, moves: list, board) -> list:
+        valid_moves = []
+
+        for move in moves:
+            board_copy = board.copy()
+            board_copy.move_piece(position, move)
+
+            if not board_copy.is_king_in_check(self.get_color()):
+                valid_moves.append(move)
+
+        return valid_moves
 
     def get_type(self) -> PieceType:
         return self._type
@@ -75,3 +93,7 @@ class Piece(ABC):
 
         return futur_positions
 
+
+    @abstractmethod
+    def copy(self):
+        pass

@@ -16,7 +16,10 @@ class King(Piece):
         ]
         self.sliding_moves = []
 
-    def get_valid_moves(self, position: Position, board) -> list:
+    def get_default_moves(self, position: Position, board) -> list:
         futur_positions = self.get_valid_fixed_moves(position, board)
 
         return futur_positions
+
+    def copy(self):
+        return King(self.get_color())
