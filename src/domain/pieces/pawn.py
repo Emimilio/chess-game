@@ -53,7 +53,6 @@ class Pawn(Piece):
         return valid_eating_positions
 
     def is_first_move(self, pawn_position: Position) -> bool:
-        print(f"pawn position y : {pawn_position.y}")
         if self.get_color() == PieceColor.BLACK:
             return pawn_position.y == self.BLACK_PAWN_ROW_NUMBER
 

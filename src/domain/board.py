@@ -1,4 +1,4 @@
-from .pieces import Pawn, Knight, Bishop, Rook, Queen, King, PieceColor, Piece
+from .pieces import Pawn, Knight, Bishop, Rook, Queen, King, PieceColor, Piece, piece
 from .exceptions import ChessError
 from .position import Position
 
@@ -69,6 +69,23 @@ class Board:
                         return True
 
         return False
+
+    def get_all_players_valid_moves(self, player_color: PieceColor) -> list:
+        valid_moves = []
+
+        for i, row in enumerate(self.board):
+            for j, piece in enumerate(row):
+                if piece is None:
+                    continue
+
+                if piece.get_color() != player_color:
+                    continue
+
+                position = Position.convert_gui_pos_to_chess_position(i, j)
+                piece_moves = piece.get_valid_moves(position, self)
+                valid_moves.extend(piece_moves)
+
+        return valid_moves
 
     def copy(self):
         new_board = Board()

@@ -23,6 +23,8 @@ class Game:
 
     def select_piece(self, position_clicked: Position):
 
+        self.check_win()
+
         piece_clicked = self.board.get_piece(position_clicked)
 
         if self.selected_piece is None and piece_clicked is None:
@@ -65,4 +67,19 @@ class Game:
         self.turn_index = (self.turn_index % len(self.colors)) - 1
 
     def check_win(self):
-        pass
+
+        current_players_color = self.get_current_colors_turn()
+        all_players_valid_moves = self.board.get_all_players_valid_moves(current_players_color)
+        is_current_players_king_in_check = self.board.is_king_in_check(current_players_color)
+
+        if is_current_players_king_in_check and len(all_players_valid_moves) == 0:
+            print(f"GAME WON BY {PieceColor.get_oposit_color(current_players_color)}")
+            return True
+
+        if not is_current_players_king_in_check and len(all_players_valid_moves) == 0:
+            print(f"GAME ENDED WITH STALE MATE (DRAW)")
+            return False
+
+        print("GAME NOT WON")
+        return False
+
