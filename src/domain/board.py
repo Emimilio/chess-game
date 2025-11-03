@@ -40,3 +40,13 @@ class Board:
 
         return self.board[position.i][position.j]
 
+    def get_piece_position(self, piece_type, piece_color ) -> Position:
+
+        for i, row in enumerate(self.board):
+            for j, piece in enumerate(row):
+
+                if piece is None:
+                    continue
+
+                if piece.get_color() == piece_color and piece.get_type() == piece_type:
+                    return Position.convert_gui_pos_to_chess_position(i, j)

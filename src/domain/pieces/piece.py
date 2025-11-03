@@ -22,6 +22,16 @@ class Piece(ABC):
         """
         pass
 
+    @abstractmethod
+    def can_eat_king(self, position: Position, board) -> bool:
+
+        valid_moves = self.get_valid_moves(position, board)
+        oponent_color = PieceColor.get_oposit_color(self.get_color())
+
+        oponent_king_position = board.get_piece_position(PieceType.KING, oponent_color)
+
+        return oponent_king_position in valid_moves
+
     def get_type(self) -> PieceType:
         return self._type
     
