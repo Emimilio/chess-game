@@ -222,7 +222,3 @@ class BoardGui(QWidget):
     def show_board(self):
         """Show the chess board window"""
         self.show()
-
-
-
-
