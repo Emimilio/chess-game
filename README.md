@@ -1,13 +1,12 @@
-# Chess_game with TKinter
+# Chess_game
 
-This summer I wanted to make a quick and ez chess game using TKinter as the UI. This game took me around 2 days to make but I will improve it in the future and perhaps add my own chess bot.
+Status: Game still not finished and cleaned.
 
 Bugss:
 - It is currently impossible to "castle"
 - It is currently impossible to make the "en passant" move
-- The check mate checker is not always accurate
 
-Here is how the game looks:
+### Here is how the game looks:
 
 <p align="center">
   <img width="571" height="600" src="https://user-images.githubusercontent.com/101680954/216171386-4a7028e9-fd49-4b4d-a0d2-abfda7345be4.png">
