@@ -4,17 +4,7 @@ class Knight(Piece):
 
     def __init__(self, color):
         super().__init__(color, PieceType.KNIGHT)
-        self.value = 3
-        self.indice = 1
-
-    def __str__(self):
-        if self._color == 2:
-            return ' ♘ '
-        if self._color == 1:
-            return ' ♞ '
-
-    def get_valid_moves(self, position: Position) -> list:
-        futur_posi = [
+        self.fixed_moves = [
             Position(2, 1),
             Position(2, -1),
             Position(-2, 1),
@@ -24,11 +14,12 @@ class Knight(Piece):
             Position(1, -2),
             Position(-1, -2)
         ]
-        
-        futur_positions = []
-        for vector in futur_posi:
-            futur_position = position + vector
-            if futur_position.is_in_board():
-                futur_positions.append(futur_position)
+        self.sliding_moves = []
+
+    def get_default_moves(self, position: Position, board) -> list:
+        futur_positions = self.get_valid_fixed_moves(position, board)
 
         return futur_positions
+
+    def copy(self):
+        return Knight(self.get_color())

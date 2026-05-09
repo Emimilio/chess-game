@@ -1,6 +1,4 @@
-
-
-from .pieces import Pawn, Knight, Bishop, Rook, Queen, King, PieceColor, Piece
+from .pieces import Pawn, Knight, Bishop, Rook, Queen, King, PieceColor, Piece, piece
 from .exceptions import ChessError
 from .position import Position
 
@@ -20,68 +18,86 @@ class Board:
             [Rook(white), Knight(white), Bishop(white), Queen(white), King(white), Bishop(white), Knight(white), Rook(white)]
         ]
 
-    def __str__(self):
-        print('')
-        plato = ''
-        indice = 8
-        for line in self.board:
-            indice -= 1
-            sortie = f"{indice} |"
-            for case in line:
-                if case is None:
-                    sortie += '   '
-                else:
-                    sortie += case.__str__()
-                sortie += '|'
-
-            plato += f" {sortie}\n   ---------------------------------\n"
-        plato += '     a   b   c   d   e   f   g   h\n'
-        return plato
-
     def get_board(self) -> list:
         """
         Get the current state of the board
         :return: list of pieces on the board
         """
-
         return self.board
 
-    def remove_piece(self, x, y):
-        
-        piece = self.board[7-y][x]
-        self.board[7-y][x] = None
-        return piece
-    
-    def place_piece(self,x ,y , piece):
-        if self.board[7-y][x] == None:
-            self.board[7-y][x] = piece
-        else:
-            if self.board[7-y][x].color == piece.color:
-                raise ChessError('You are trying to eat one of your own pieces')
-            self.board[7-y][x] = piece
+    def move_piece(self, start_position: Position, end_position: Position):
+        piece = self.board[start_position.i][start_position.j]
+        self.board[start_position.i][start_position.j] = None
+        self.board[end_position.i][end_position.j] = piece
 
     def get_piece(self, position: Position) -> Piece:
         """
         Get the valid moves for a piece at position (x, y)
-        :param i: index of the row from 0 to 7
-        :param j: index of the column from 0 to 7
+        :param position:
         """
+        if not position.is_in_board():
+            raise ChessError(f"Invalid position: {position.x}, {position.y}")
 
-        if position.y < 0 or position.y > 7 or position.x < 0 or position.x > 7:
-            raise ChessError('Invalid position')
+        return self.board[position.i][position.j]
 
-        return self.board[position.y][position.x]
+    def get_piece_position(self, piece_type: PieceColor, piece_color: PieceColor ) -> Position:
 
-    def get_board_state(self) -> list:
+        for i, row in enumerate(self.board):
+            for j, piece in enumerate(row):
 
-        board = []
-        for line in self.board:
-            board_line = []
-
-            for piece in line:
                 if piece is None:
-                    board_line.append(None)
-                else:
-                    board_line.append(piece.get_type())
-        
-        return board
+                    continue
+
+                if piece.get_color() == piece_color and piece.get_type() == piece_type:
+                    return Position.convert_gui_pos_to_chess_position(i, j)
+
+    def is_king_in_check(self, piece_color: PieceColor) -> bool:
+        oponnent_color = PieceColor.get_oposit_color(piece_color)
+
+        for i, row in enumerate(self.board):
+            for j, piece in enumerate(row):
+
+                if piece is None:
+                    continue
+
+                if piece.get_color() == oponnent_color:
+
+                    poisition = Position.convert_gui_pos_to_chess_position(i, j)
+                    can_eat_king = piece.can_eat_king(poisition, self)
+
+                    if can_eat_king:
+                        return True
+
+        return False
+
+    def get_all_players_valid_moves(self, player_color: PieceColor) -> list:
+        valid_moves = []
+
+        for i, row in enumerate(self.board):
+            for j, piece in enumerate(row):
+                if piece is None:
+                    continue
+
+                if piece.get_color() != player_color:
+                    continue
+
+                position = Position.convert_gui_pos_to_chess_position(i, j)
+                piece_moves = piece.get_valid_moves(position, self)
+                valid_moves.extend(piece_moves)
+
+        return valid_moves
+
+    def copy(self):
+        new_board = Board()
+
+        board_copy = []
+        for row in self.board:
+            board_copy.append([])
+            for piece in row:
+                board_copy[-1].append(piece.copy() if piece is not None else None)
+
+        new_board.board = board_copy
+        return new_board
+
+
+

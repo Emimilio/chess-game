@@ -4,18 +4,7 @@ class King(Piece):
 
     def __init__(self, color):
         super().__init__(color, PieceType.KING)
-        self.value = 30
-        self.indice = 5
-
-    def __str__(self):
-        if self._color == 2:
-            return ' ♔ '
-        if self._color == 1:
-            return ' ♚ '
-
-    def get_valid_moves(self, position: Position) -> list:
-        
-        moves = [
+        self.fixed_moves = [
             Position(1, 1),
             Position(1, 0),
             Position(0, 1),
@@ -25,11 +14,12 @@ class King(Piece):
             Position(0, -1),
             Position(1, -1)
         ]
+        self.sliding_moves = []
 
-        futur_positions = []
-        for vector in moves:
-            futur_position = position + vector
-            if futur_position.is_in_board():
-                futur_positions.append(futur_position)
-        
+    def get_default_moves(self, position: Position, board) -> list:
+        futur_positions = self.get_valid_fixed_moves(position, board)
+
         return futur_positions
+
+    def copy(self):
+        return King(self.get_color())

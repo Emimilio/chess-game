@@ -1,6 +1,4 @@
 
-from .players import Player, Bot
-from .pieces import PieceColor
 from .game import Game
 from .position import Position
 
@@ -15,22 +13,20 @@ class Controller:
         """
         self.game.initialize(mode)
 
-    def get_valid_moves(self, position: Position) -> list:
+    def get_valid_moves(self) -> list:
         """
         Get the valid moves for a piece at position (x, y)
-        :param i: index of the column from 0 to 7
-        :param j: index of the row from 0 to 7
+        :param position:
         """
-        piece = self.game.board.get_piece(position)
-        valid_moves = []
+        return self.game.get_valid_moves()
 
-        if piece:
-           valid_moves = piece.get_valid_moves(position)
+    def handle_square_click(self, position: Position):
+        self.game.select_piece(position)
 
-        return valid_moves
-    
-    def select_piece(self, i: int, j: int) -> bool:
-        pass
+        return self.game.get_valid_moves()
+
+    def select_piece(self, position: Position):
+        self.game.select_piece(position)
 
     def get_board_state(self) -> list:
         """
