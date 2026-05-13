@@ -1,10 +1,16 @@
-# Chess_game
+# chess-game
 
-Status: Game still not finished and cleaned.
+### Status: 
+- Game still not finished and cleaned
 
-Bugss:
+### Bugs:
 - It is currently impossible to "castle"
 - It is currently impossible to make the "en passant" move
+
+### Future improvements:
+- Refactor the game
+- Add a chess bot to play against (Stockfish)
+- Change architecture from MVC to MVVM
 
 ### Here is how the game looks:
 
