@@ -1,4 +1,4 @@
-from .pieces import Pawn, Knight, Bishop, Rook, Queen, King, PieceColor, Piece, piece
+from .pieces import Pawn, Knight, Bishop, Rook, Queen, King, PieceColor, Piece
 from .exceptions import ChessError
 from .position import Position
 
@@ -62,8 +62,8 @@ class Board:
 
                 if piece.get_color() == oponnent_color:
 
-                    poisition = Position.convert_gui_pos_to_chess_position(i, j)
-                    can_eat_king = piece.can_eat_king(poisition, self)
+                    position = Position.convert_gui_pos_to_chess_position(i, j)
+                    can_eat_king = piece.can_eat_king(position, self)
 
                     if can_eat_king:
                         return True
