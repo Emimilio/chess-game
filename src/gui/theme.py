@@ -53,18 +53,18 @@ SQUARE_CHECK_HOVER = "#EA7870"
 FONT_FAMILY = "Helvetica Neue, Segoe UI, Arial, sans-serif"
 
 PIECE_ASSET_FILENAMES = {
-    (PieceColor.WHITE, PieceType.PAWN): "Chess_plt60.png",
-    (PieceColor.WHITE, PieceType.KNIGHT): "Chess_nlt60.png",
-    (PieceColor.WHITE, PieceType.BISHOP): "Chess_BW.png",
-    (PieceColor.WHITE, PieceType.ROOK): "Chess_rlt60.png",
-    (PieceColor.WHITE, PieceType.QUEEN): "Chess_qlt60.png",
-    (PieceColor.WHITE, PieceType.KING): "Chess_klt60.png",
-    (PieceColor.BLACK, PieceType.PAWN): "Chess_pdt60.png",
-    (PieceColor.BLACK, PieceType.KNIGHT): "Chess_ndt60.png",
-    (PieceColor.BLACK, PieceType.BISHOP): "Chess_BB.png",
-    (PieceColor.BLACK, PieceType.ROOK): "Chess_rdt60.png",
-    (PieceColor.BLACK, PieceType.QUEEN): "Chess_qdt60.png",
-    (PieceColor.BLACK, PieceType.KING): "Chess_kdt60.png",
+    (PieceColor.WHITE, PieceType.PAWN): "duck_white_pawn.png",
+    (PieceColor.WHITE, PieceType.KNIGHT): "duck_white_knight.png",
+    (PieceColor.WHITE, PieceType.BISHOP): "duck_white_bishop.png",
+    (PieceColor.WHITE, PieceType.ROOK): "duck_white_rook.png",
+    (PieceColor.WHITE, PieceType.QUEEN): "duck_white_queen.png",
+    (PieceColor.WHITE, PieceType.KING): "duck_white_king.png",
+    (PieceColor.BLACK, PieceType.PAWN): "duck_black_pawn.png",
+    (PieceColor.BLACK, PieceType.KNIGHT): "duck_black_knight.png",
+    (PieceColor.BLACK, PieceType.BISHOP): "duck_black_bishop.png",
+    (PieceColor.BLACK, PieceType.ROOK): "duck_black_rook.png",
+    (PieceColor.BLACK, PieceType.QUEEN): "duck_black_queen.png",
+    (PieceColor.BLACK, PieceType.KING): "duck_black_king.png",
 }
 
 
@@ -117,7 +117,7 @@ def make_font(size: int, bold: bool = False) -> QFont:
 
 def load_app_icon() -> QIcon:
     """Load the window/application chess icon."""
-    icon_path = ASSETS_DIR / "Chess_nlt60.png"
+    icon_path = ASSETS_DIR / "duck_white_king.png"
     if icon_path.exists():
         pixmap = QPixmap(str(icon_path))
         if not pixmap.isNull():

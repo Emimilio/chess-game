@@ -94,7 +94,7 @@ class HomePage(QWidget):
         logo_layout = QHBoxLayout()
         logo_layout.setAlignment(Qt.AlignCenter)
 
-        king_pixmap = self._assets.get_pixmap(PieceColor.WHITE, PieceType.KING, 46)
+        king_pixmap = self._assets.get_pixmap(PieceColor.WHITE, PieceType.KING, 54)
         if not king_pixmap.isNull():
             emblem = QFrame()
             emblem.setFixedSize(70, 70)

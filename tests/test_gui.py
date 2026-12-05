@@ -21,6 +21,7 @@ from src.domain import (
     find_stockfish_binary,
 )
 from src.gui import ChessApp
+from src.gui.theme import PieceAssetStore
 from src.gui.widgets import PromotionDialog
 
 
@@ -226,6 +227,15 @@ class TestGuiIntegration(unittest.TestCase):
             self.assertEqual(board.status_label.text(), "Time Out — Black Wins!")
         finally:
             board.cleanup()
+
+    def test_all_duck_piece_assets_loaded_and_transparent(self):
+        store = PieceAssetStore()
+        for color in (PieceColor.WHITE, PieceColor.BLACK):
+            for piece_type in PieceType:
+                pm = store.get_pixmap(color, piece_type, 64)
+                self.assertFalse(pm.isNull(), f"Missing sprite for {color} {piece_type}")
+                img = pm.toImage()
+                self.assertEqual(img.pixelColor(0, 0).alpha(), 0)
 
 
 if __name__ == "__main__":
