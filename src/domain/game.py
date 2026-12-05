@@ -1,6 +1,7 @@
 from enum import Enum
 
 from .board import Board
+from .bot import BotDifficulty, StockfishBot
 from .pieces import Piece, PieceColor, PieceType
 from .position import Position
 
@@ -13,13 +14,18 @@ class GameStatus(Enum):
 
 
 class Game:
-    """Manages turn order, piece selection, captures, promotion, and win state."""
+    """Manages turn order, piece selection, captures, promotion, bot turns, and win state."""
 
     def __init__(self):
         self.colors = [PieceColor.WHITE, PieceColor.BLACK]
         self.mode = "human"
+        self.bot_color = PieceColor.BLACK
+        self.bot_difficulty = BotDifficulty.MEDIUM
+        self.bot: StockfishBot | None = None
         self.board = Board()
         self.turn_index = 0
+        self.halfmove_clock = 0
+        self.fullmove_number = 1
         self.selected_piece: Piece | None = None
         self.selected_position: Position | None = None
         self.pending_promotion_position: Position | None = None
@@ -29,11 +35,30 @@ class Game:
             PieceColor.BLACK: [],
         }
 
-    def initialize(self, mode: str = "human") -> None:
+    def initialize(
+        self,
+        mode: str = "human",
+        difficulty: BotDifficulty = BotDifficulty.MEDIUM,
+        bot: StockfishBot | None = None,
+    ) -> None:
         """Reset the game state for the requested mode ('human' or 'bot')."""
         self.mode = mode
+        self.bot_difficulty = difficulty
+        if bot is not None:
+            if self.bot is not None and self.bot is not bot:
+                self.bot.close()
+            self.bot = bot
+        elif mode == "bot":
+            if self.bot is None:
+                self.bot = StockfishBot(difficulty=difficulty)
+            else:
+                self.bot.set_difficulty(difficulty)
+                self.bot.new_game()
+
         self.board = Board()
         self.turn_index = 0
+        self.halfmove_clock = 0
+        self.fullmove_number = 1
         self.selected_piece = None
         self.selected_position = None
         self.pending_promotion_position = None
@@ -43,13 +68,33 @@ class Game:
             PieceColor.BLACK: [],
         }
 
+    def _record_move_clocks(
+        self,
+        moved_piece: Piece | None,
+        captured_piece: Piece | None,
+        moving_color: PieceColor,
+    ) -> None:
+        if (
+            captured_piece is not None
+            or (moved_piece is not None and moved_piece.get_type() == PieceType.PAWN)
+        ):
+            self.halfmove_clock = 0
+        else:
+            self.halfmove_clock += 1
+
+        if moving_color == PieceColor.BLACK:
+            self.fullmove_number += 1
+
     def select_piece(self, position_clicked: Position) -> None:
         """Handle selecting a piece or moving the selected piece to position_clicked."""
         if self.pending_promotion_position is not None:
             return
 
-        piece_clicked = self.board.get_piece(position_clicked)
         current_color = self.get_current_colors_turn()
+        if self.mode == "bot" and current_color == self.bot_color:
+            return
+
+        piece_clicked = self.board.get_piece(position_clicked)
 
         if piece_clicked is not None and piece_clicked.get_color() == current_color:
             self.selected_piece = piece_clicked
@@ -70,6 +115,7 @@ class Game:
         if captured_piece is not None:
             self.captured_pieces[current_color].append(captured_piece)
 
+        self._record_move_clocks(moved_piece, captured_piece, current_color)
         self.selected_piece = None
         self.selected_position = None
 
@@ -95,6 +141,66 @@ class Game:
         self.pending_promotion_color = None
         self.change_current_colors_turn()
         return True
+
+    def is_bot_turn(self) -> bool:
+        """Return True when the active game is in bot mode and it is the bot's move."""
+        return (
+            self.mode == "bot"
+            and self.pending_promotion_position is None
+            and self.get_current_colors_turn() == self.bot_color
+            and self.get_status() in (GameStatus.PLAYING, GameStatus.CHECK)
+        )
+
+    def compute_bot_move(self):
+        """Compute Stockfish's next move on a board snapshot (safe for worker threads)."""
+        if not self.is_bot_turn():
+            return None
+        if self.bot is None:
+            self.bot = StockfishBot(difficulty=self.bot_difficulty)
+        return self.bot.choose_move(
+            self.board.copy(),
+            self.bot_color,
+            self.halfmove_clock,
+            self.fullmove_number,
+        )
+
+    def apply_bot_move(self, move) -> bool:
+        """Apply a computed bot move (start_pos, end_pos, promo_type) to the game."""
+        if not self.is_bot_turn() or move is None:
+            return False
+
+        start_pos, end_pos, promo_type = move
+        moving_piece = self.board.get_piece(start_pos)
+        captured_piece = self.board.move_piece(start_pos, end_pos)
+        if captured_piece is not None:
+            self.captured_pieces[self.bot_color].append(captured_piece)
+
+        self._record_move_clocks(moving_piece, captured_piece, self.bot_color)
+
+        promotion_row = 0 if self.bot_color == PieceColor.BLACK else 7
+        if (
+            moving_piece is not None
+            and moving_piece.get_type() == PieceType.PAWN
+            and end_pos.y == promotion_row
+        ):
+            self.board.promote_pawn(
+                end_pos, promo_type or PieceType.QUEEN, self.bot_color
+            )
+
+        self.selected_piece = None
+        self.selected_position = None
+        self.change_current_colors_turn()
+        return True
+
+    def play_bot_turn(self) -> bool:
+        """Ask Stockfish for a move and apply it to the board."""
+        move = self.compute_bot_move()
+        return self.apply_bot_move(move)
+
+    def close(self) -> None:
+        """Cleanly shut down any running bot engine subprocess."""
+        if self.bot is not None:
+            self.bot.close()
 
     def get_valid_moves(self) -> list[Position]:
         """Return legal moves for the currently selected piece."""

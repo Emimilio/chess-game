@@ -1,17 +1,26 @@
-from PySide6.QtCore import QPoint, QSize, Qt, Signal
+from PySide6.QtCore import QPoint, QSize, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
     QHBoxLayout,
     QLabel,
+    QMessageBox,
     QPushButton,
     QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
 
-from ..domain import Controller, GameStatus, PieceColor, PieceType, Position
+from ..domain import (
+    BotDifficulty,
+    Controller,
+    GameStatus,
+    PieceColor,
+    PieceType,
+    Position,
+    StockfishBot,
+)
 from .theme import (
     ACCENT_PRIMARY,
     BG_SURFACE_ALT,
@@ -47,8 +56,27 @@ from .widgets import (
 )
 
 
+class _BotMoveWorker(QThread):
+    """Runs Stockfish move calculation off the Qt UI thread."""
+
+    move_ready = Signal(int, object)
+    failed = Signal(int, str)
+
+    def __init__(self, generation: int, controller: Controller, parent=None):
+        super().__init__(parent)
+        self.generation = generation
+        self.controller = controller
+
+    def run(self) -> None:
+        try:
+            move = self.controller.compute_bot_move()
+            self.move_ready.emit(self.generation, move)
+        except Exception as exc:
+            self.failed.emit(self.generation, str(exc))
+
+
 class BoardGui(QWidget):
-    """Main chess gameplay window with responsive board, captures, and drag-and-drop."""
+    """Main chess gameplay window with responsive board, captures, drag-and-drop, and Stockfish."""
 
     back_to_menu = Signal()
 
@@ -59,8 +87,14 @@ class BoardGui(QWidget):
 
         self.controller = Controller()
         self.game_mode = "human"
+        self.bot_difficulty = BotDifficulty.MEDIUM
+        self._custom_bot: StockfishBot | None = None
         self._assets = PieceAssetStore()
         self._last_valid_moves: list[Position] = []
+
+        self._bot_thinking = False
+        self._game_generation = 0
+        self._bot_worker: _BotMoveWorker | None = None
 
         self._drag_origin: tuple[int, int] | None = None
         self._press_global_pos: QPoint | None = None
@@ -141,10 +175,31 @@ class BoardGui(QWidget):
         menu_btn.setFont(make_font(12, bold=True))
         menu_btn.setCursor(Qt.PointingHandCursor)
         menu_btn.setStyleSheet(SECONDARY_BUTTON_STYLE)
-        menu_btn.clicked.connect(self.back_to_menu.emit)
+        menu_btn.clicked.connect(self._on_back_to_menu)
         header_layout.addWidget(menu_btn)
 
         return header_frame
+
+    def _on_back_to_menu(self) -> None:
+        self._game_generation += 1
+        self._bot_thinking = False
+        self._wait_for_worker()
+        self.back_to_menu.emit()
+
+    def _wait_for_worker(self) -> None:
+        if self._bot_worker is not None and self._bot_worker.isRunning():
+            self._bot_worker.wait(2000)
+
+    def cleanup(self) -> None:
+        """Release any active bot worker and Stockfish subprocess."""
+        self._game_generation += 1
+        self._bot_thinking = False
+        self._wait_for_worker()
+        self.controller.close()
+
+    def closeEvent(self, event) -> None:
+        self.cleanup()
+        super().closeEvent(event)
 
     def _on_board_resized(self, _square_size: int) -> None:
         if not self.buttons:
@@ -161,18 +216,29 @@ class BoardGui(QWidget):
         if hasattr(self, "_drag_preview"):
             self._drag_preview.hide()
 
-    def initialize_game(self, mode: str) -> None:
+    def initialize_game(
+        self,
+        mode: str,
+        difficulty: BotDifficulty = BotDifficulty.MEDIUM,
+        bot: StockfishBot | None = None,
+    ) -> None:
         """Start a fresh game in the given mode ('human' or 'bot')."""
+        self._game_generation += 1
+        self._bot_thinking = False
+        self._wait_for_worker()
         self._reset_drag_state()
+
         self.game_mode = mode
-        self.controller = Controller()
-        self.controller.initialize_game(mode)
+        self.bot_difficulty = difficulty
+        if bot is not None:
+            self._custom_bot = bot
+        self.controller.initialize_game(mode, difficulty=difficulty, bot=self._custom_bot)
         self._last_valid_moves = []
         self.initialize_gui()
 
     def restart_game(self) -> None:
         """Reset the current game in the active mode."""
-        self.initialize_game(self.game_mode)
+        self.initialize_game(self.game_mode, difficulty=self.bot_difficulty)
 
     def initialize_gui(self) -> None:
         """Build the 8x8 square buttons once and render the current board state."""
@@ -224,6 +290,8 @@ class BoardGui(QWidget):
         return (row, col)
 
     def _on_square_press(self, row: int, col: int, global_pos: QPoint) -> None:
+        if self._bot_thinking or self.controller.is_bot_turn():
+            return
         self._reset_drag_state()
         board = self.controller.get_board_state()
         piece = board[row][col]
@@ -234,7 +302,7 @@ class BoardGui(QWidget):
             self._on_click(row, col)
 
     def _on_square_drag_move(self, global_pos: QPoint) -> None:
-        if self._drag_origin is None or self._press_global_pos is None:
+        if self._bot_thinking or self._drag_origin is None or self._press_global_pos is None:
             return
 
         if not self._is_dragging:
@@ -272,6 +340,10 @@ class BoardGui(QWidget):
             self._apply_square_styles()
 
     def _on_square_release(self, row: int, col: int, global_pos: QPoint) -> None:
+        if self._bot_thinking or self.controller.is_bot_turn():
+            self._reset_drag_state()
+            return
+
         target = self._square_at_global_pos(global_pos)
         was_dragging = self._is_dragging
         origin = self._drag_origin
@@ -371,7 +443,10 @@ class BoardGui(QWidget):
                 "background-color: #f8f9fa; border: 2px solid #95a5a6; border-radius: 8px;"
             )
         else:
-            self.turn_label.setText("Black's Turn")
+            turn_text = (
+                "Stockfish's Turn" if self.game_mode == "bot" else "Black's Turn"
+            )
+            self.turn_label.setText(turn_text)
             self.turn_swatch.setStyleSheet(
                 "background-color: #1c2630; border: 2px solid #95a5a6; border-radius: 8px;"
             )
@@ -384,11 +459,17 @@ class BoardGui(QWidget):
         elif status == GameStatus.STALEMATE:
             text = "Stalemate — Draw"
             pill_bg, pill_fg = WARNING_BG, "#ffffff"
+        elif self._bot_thinking:
+            text = f"Stockfish ({self.bot_difficulty.label}) thinking..."
+            pill_bg, pill_fg = BG_SURFACE_ALT, TEXT_PRIMARY
         elif status == GameStatus.CHECK:
             text = "Check!"
             pill_bg, pill_fg = DANGER_BG, "#ffffff"
         else:
-            text = "Human vs Bot" if self.game_mode == "bot" else "Human vs Human"
+            if self.game_mode == "bot":
+                text = f"Stockfish • {self.bot_difficulty.label}"
+            else:
+                text = "Human vs Human"
             pill_bg, pill_fg = BG_SURFACE_ALT, TEXT_SECONDARY
 
         self.status_label.setText(text)
@@ -410,6 +491,9 @@ class BoardGui(QWidget):
         return dialog.selected_piece_type
 
     def _on_click(self, i: int, j: int) -> None:
+        if self._bot_thinking or self.controller.is_bot_turn():
+            return
+
         position = Position.from_grid(i, j)
         valid_positions = self.controller.handle_square_click(position)
         self.draw_board(valid_positions)
@@ -420,6 +504,44 @@ class BoardGui(QWidget):
                 chosen_type = self._prompt_promotion_choice(promo_color)
                 self.controller.promote_pawn(chosen_type)
                 self.draw_board([])
+
+        if self.controller.is_bot_turn():
+            self._schedule_bot_move()
+
+    def _schedule_bot_move(self) -> None:
+        if self._bot_thinking or not self.controller.is_bot_turn():
+            return
+        self._bot_thinking = True
+        self._update_status_bar()
+        generation = self._game_generation
+        QTimer.singleShot(50, lambda: self._start_bot_worker(generation))
+
+    def _start_bot_worker(self, generation: int) -> None:
+        if generation != self._game_generation or not self.controller.is_bot_turn():
+            self._bot_thinking = False
+            self._update_status_bar()
+            return
+
+        self._wait_for_worker()
+        worker = _BotMoveWorker(generation, self.controller, parent=self)
+        worker.move_ready.connect(self._on_bot_move_ready)
+        worker.failed.connect(self._on_bot_move_failed)
+        self._bot_worker = worker
+        worker.start()
+
+    def _on_bot_move_ready(self, generation: int, move) -> None:
+        if generation != self._game_generation:
+            return
+        self._bot_thinking = False
+        self.controller.apply_bot_move(move)
+        self.draw_board([])
+
+    def _on_bot_move_failed(self, generation: int, message: str) -> None:
+        if generation != self._game_generation:
+            return
+        self._bot_thinking = False
+        self._update_status_bar()
+        QMessageBox.warning(self, "Stockfish Error", message)
 
     def show_board(self) -> None:
         """Show the chess board window."""

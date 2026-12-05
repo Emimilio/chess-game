@@ -1,6 +1,7 @@
 import unittest
 
 from src.domain import (
+    BotDifficulty,
     Controller,
     GameStatus,
     King,
@@ -10,6 +11,10 @@ from src.domain import (
     PieceType,
     Position,
     Rook,
+    StockfishBot,
+    board_to_fen,
+    find_stockfish_binary,
+    parse_uci_move,
 )
 
 
@@ -121,6 +126,50 @@ class TestDomainRules(unittest.TestCase):
             PieceType.QUEEN,
         )
         self.assertEqual(self.controller.get_game_status(), GameStatus.CHECK)
+
+    def test_fen_and_uci_conversion(self):
+        fen_start = board_to_fen(self.controller.game.board, PieceColor.WHITE)
+        self.assertEqual(
+            fen_start,
+            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        )
+
+        self._move(4, 1, 4, 3)  # e2-e4
+        fen_after_e4 = board_to_fen(
+            self.controller.game.board,
+            self.controller.get_current_turn(),
+            self.controller.game.halfmove_clock,
+            self.controller.game.fullmove_number,
+        )
+        self.assertEqual(
+            fen_after_e4,
+            "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1",
+        )
+
+        start, end, promo = parse_uci_move("e7e8q")
+        self.assertEqual(start, Position(4, 6))
+        self.assertEqual(end, Position(4, 7))
+        self.assertEqual(promo, PieceType.QUEEN)
+
+    def test_stockfish_bot_plays_legal_move(self):
+        if find_stockfish_binary() is None:
+            self.skipTest("Stockfish binary not installed")
+
+        bot = StockfishBot(difficulty=BotDifficulty.EASY)
+        try:
+            self.controller.initialize_game("bot", difficulty=BotDifficulty.EASY, bot=bot)
+            self._move(4, 1, 4, 3)  # White plays e2-e4
+            self.assertTrue(self.controller.is_bot_turn())
+
+            # Human input must be ignored while it is Stockfish's turn
+            self.controller.handle_square_click(Position(4, 6))
+            self.assertIsNone(self.controller.get_selected_position())
+
+            self.assertTrue(self.controller.play_bot_turn())
+            self.assertEqual(self.controller.get_current_turn(), PieceColor.WHITE)
+            self.assertFalse(self.controller.is_bot_turn())
+        finally:
+            self.controller.close()
 
 
 if __name__ == "__main__":

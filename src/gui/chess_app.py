@@ -1,6 +1,7 @@
 import sys
 from PySide6.QtWidgets import QApplication, QWidget
 
+from ..domain import BotDifficulty
 from .board_gui import BoardGui
 from .home_page import HomePage
 from .theme import load_app_icon, make_font
@@ -19,6 +20,11 @@ class ChessApp:
 
         self.home_page: HomePage | None = None
         self.game_board: BoardGui | None = None
+        self.app.aboutToQuit.connect(self._cleanup)
+
+    def _cleanup(self) -> None:
+        if self.game_board is not None:
+            self.game_board.cleanup()
 
     def _switch_window(self, source: QWidget | None, target: QWidget) -> None:
         """Show target window with the same geometry and state as source."""
@@ -40,7 +46,12 @@ class ChessApp:
             self.game_board = BoardGui()
             self.game_board.back_to_menu.connect(self.return_to_home)
 
-        self.game_board.initialize_game(mode)
+        difficulty = (
+            self.home_page.bot_difficulty
+            if self.home_page is not None
+            else BotDifficulty.MEDIUM
+        )
+        self.game_board.initialize_game(mode, difficulty=difficulty)
         self._switch_window(self.home_page, self.game_board)
 
     def return_to_home(self) -> None:

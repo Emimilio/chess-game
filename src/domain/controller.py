@@ -1,3 +1,4 @@
+from .bot import BotDifficulty, StockfishBot
 from .game import Game, GameStatus
 from .pieces import Piece, PieceColor, PieceType
 from .position import Position
@@ -9,9 +10,14 @@ class Controller:
     def __init__(self):
         self.game = Game()
 
-    def initialize_game(self, mode: str) -> None:
+    def initialize_game(
+        self,
+        mode: str,
+        difficulty: BotDifficulty = BotDifficulty.MEDIUM,
+        bot: StockfishBot | None = None,
+    ) -> None:
         """Initialize a new game in the given mode ('human' or 'bot')."""
-        self.game.initialize(mode)
+        self.game.initialize(mode, difficulty=difficulty, bot=bot)
 
     def handle_square_click(self, position: Position) -> list[Position]:
         """Process a square interaction and return legal moves for any selected piece."""
@@ -63,3 +69,27 @@ class Controller:
     def promote_pawn(self, piece_type: PieceType) -> bool:
         """Promote the pending pawn to the chosen PieceType."""
         return self.game.promote_pawn(piece_type)
+
+    def is_bot_turn(self) -> bool:
+        """Return True when Stockfish should play the next move."""
+        return self.game.is_bot_turn()
+
+    def compute_bot_move(self):
+        """Compute Stockfish's move for the current turn."""
+        return self.game.compute_bot_move()
+
+    def apply_bot_move(self, move) -> bool:
+        """Apply a computed Stockfish move."""
+        return self.game.apply_bot_move(move)
+
+    def play_bot_turn(self) -> bool:
+        """Execute Stockfish's move for the current turn."""
+        return self.game.play_bot_turn()
+
+    def get_bot_difficulty(self) -> BotDifficulty:
+        """Return the configured Stockfish difficulty level."""
+        return self.game.bot_difficulty
+
+    def close(self) -> None:
+        """Shut down any active bot subprocess."""
+        self.game.close()

@@ -1,4 +1,5 @@
 from .board import Board
+from .bot import BotDifficulty, StockfishBot, board_to_fen, find_stockfish_binary, parse_uci_move
 from .controller import Controller
 from .exceptions import ChessError
 from .game import Game, GameStatus
@@ -8,6 +9,7 @@ from .position import Position
 __all__ = [
     "Bishop",
     "Board",
+    "BotDifficulty",
     "ChessError",
     "Controller",
     "Game",
@@ -21,4 +23,8 @@ __all__ = [
     "Position",
     "Queen",
     "Rook",
+    "StockfishBot",
+    "board_to_fen",
+    "find_stockfish_binary",
+    "parse_uci_move",
 ]

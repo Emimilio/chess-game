@@ -6,7 +6,15 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import QPoint, QSize, Qt, QTimer
 from PySide6.QtGui import QMouseEvent
 
-from src.domain import Pawn, PieceColor, PieceType, Position, King
+from src.domain import (
+    BotDifficulty,
+    King,
+    Pawn,
+    PieceColor,
+    PieceType,
+    Position,
+    find_stockfish_binary,
+)
 from src.gui import ChessApp
 from src.gui.widgets import PromotionDialog
 
@@ -126,6 +134,48 @@ class TestGuiIntegration(unittest.TestCase):
         board._on_click(Position(0, 7).i, Position(0, 7).j)
         promoted = board.controller.get_board_state()[Position(0, 7).i][Position(0, 7).j]
         self.assertEqual(promoted.get_type(), PieceType.KNIGHT)
+
+    def test_stockfish_bot_mode_ui_integration(self):
+        if find_stockfish_binary() is None:
+            self.skipTest("Stockfish binary not installed")
+
+        from src.gui import HomePage
+
+        home = HomePage()
+        self.chess_app.home_page = home
+        home.game_started.connect(self.chess_app.start_chess_game)
+
+        self.assertFalse(home.difficulty_row.isEnabled())
+        home.bot_radio.setChecked(True)
+        home.difficulty_combo.setCurrentIndex(0)  # Easy
+        self.assertTrue(home.difficulty_row.isEnabled())
+        self.assertEqual(home.bot_difficulty, BotDifficulty.EASY)
+
+        home.start_game()
+        self.chess_app.app.processEvents()
+        board = self.chess_app.game_board
+        try:
+            self.assertEqual(board.game_mode, "bot")
+            self.assertEqual(board.bot_difficulty, BotDifficulty.EASY)
+
+            # White plays e2 -> e4
+            board._on_click(Position(4, 1).i, Position(4, 1).j)
+            board._on_click(Position(4, 3).i, Position(4, 3).j)
+
+            # Pump event loop until Stockfish worker replies
+            for _ in range(80):
+                self.chess_app.app.processEvents()
+                if not board._bot_thinking and board.controller.get_current_turn() == PieceColor.WHITE:
+                    break
+                QThread_msleep = 25
+                from PySide6.QtTest import QTest
+                QTest.qWait(QThread_msleep)
+
+            self.assertFalse(board._bot_thinking)
+            self.assertEqual(board.controller.get_current_turn(), PieceColor.WHITE)
+            self.assertEqual(board.turn_label.text(), "White's Turn")
+        finally:
+            board.cleanup()
 
 
 if __name__ == "__main__":

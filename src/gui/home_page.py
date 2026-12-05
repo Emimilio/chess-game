@@ -1,6 +1,7 @@
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QButtonGroup,
+    QComboBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -11,8 +12,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..domain import PieceColor, PieceType
+from ..domain import BotDifficulty, PieceColor, PieceType
 from .theme import (
+    ACCENT_PRIMARY,
+    BG_SURFACE,
     BG_SURFACE_ALT,
     BORDER_SUBTLE,
     PRIMARY_BUTTON_STYLE,
@@ -37,6 +40,7 @@ class HomePage(QWidget):
         apply_window_defaults(self)
 
         self.game_mode = "human"
+        self.bot_difficulty = BotDifficulty.MEDIUM
         self._assets = PieceAssetStore()
         self._create_widgets()
 
@@ -149,13 +153,60 @@ class HomePage(QWidget):
         self.button_group = QButtonGroup(self)
 
         self.human_radio = self._make_mode_radio("Human vs Human", "human", checked=True)
-        self.bot_radio = self._make_mode_radio("Human vs Bot", "bot", checked=False)
+        self.bot_radio = self._make_mode_radio(
+            "Human vs Bot (Stockfish)", "bot", checked=False
+        )
 
         self.button_group.addButton(self.human_radio)
         self.button_group.addButton(self.bot_radio)
 
         mode_layout.addWidget(self.human_radio)
         mode_layout.addWidget(self.bot_radio)
+
+        # Stockfish difficulty row (enabled when Bot mode is selected)
+        self.difficulty_row = QWidget()
+        self.difficulty_row.setStyleSheet("background-color: transparent;")
+        diff_layout = QHBoxLayout(self.difficulty_row)
+        diff_layout.setContentsMargins(28, 2, 0, 0)
+        diff_layout.setSpacing(10)
+
+        diff_label = QLabel("Difficulty:")
+        diff_label.setFont(make_font(11, bold=True))
+        diff_label.setStyleSheet(f"color: {TEXT_SECONDARY}; background-color: transparent;")
+        diff_layout.addWidget(diff_label)
+
+        self.difficulty_combo = QComboBox()
+        self.difficulty_combo.setFont(make_font(11))
+        self.difficulty_combo.setCursor(Qt.PointingHandCursor)
+        for diff in BotDifficulty:
+            self.difficulty_combo.addItem(diff.label, diff)
+        self.difficulty_combo.setCurrentIndex(1)  # Medium
+        self.difficulty_combo.setStyleSheet(
+            f"""
+            QComboBox {{
+                background-color: {BG_SURFACE};
+                color: {TEXT_PRIMARY};
+                border: 1px solid {BORDER_SUBTLE};
+                border-radius: 6px;
+                padding: 4px 10px;
+                min-width: 130px;
+            }}
+            QComboBox:disabled {{
+                color: #6f859b;
+            }}
+            QComboBox QAbstractItemView {{
+                background-color: {BG_SURFACE};
+                color: {TEXT_PRIMARY};
+                selection-background-color: {ACCENT_PRIMARY};
+            }}
+            """
+        )
+        self.difficulty_combo.currentIndexChanged.connect(self._on_difficulty_change)
+        diff_layout.addWidget(self.difficulty_combo)
+        diff_layout.addStretch(1)
+
+        self.difficulty_row.setEnabled(False)
+        mode_layout.addWidget(self.difficulty_row)
 
         return mode_frame
 
@@ -179,6 +230,13 @@ class HomePage(QWidget):
 
     def _on_mode_change(self, mode: str) -> None:
         self.game_mode = mode
+        if hasattr(self, "difficulty_row"):
+            self.difficulty_row.setEnabled(mode == "bot")
+
+    def _on_difficulty_change(self, index: int) -> None:
+        selected = self.difficulty_combo.itemData(index)
+        if isinstance(selected, BotDifficulty):
+            self.bot_difficulty = selected
 
     def start_game(self) -> None:
         self.game_started.emit(self.game_mode)
