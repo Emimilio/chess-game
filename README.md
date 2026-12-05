@@ -1,25 +1,71 @@
-# Chess_game
+# Chess Game
 
-Status: Game still not finished and cleaned.
+A desktop chess application built with Python and **PySide6**, featuring a responsive full-screen-ready board UI, drag-and-drop and click-to-move controls, captured-piece tracking, and standard chess rules.
 
-Bugss:
-- It is currently impossible to "castle"
-- It is currently impossible to make the "en passant" move
+## Features
 
-### Here is how the game looks:
+- **Responsive, Consistent UI**: Unified dark-slate theme across the mode-selection menu and game window, with window size and full-screen state preserved when switching screens.
+- **Gapless Square Board**: Custom `SquareBoardContainer` keeps the 8×8 board strictly square with zero gaps and smoothly scaled piece sprites at any window size or in full-screen.
+- **Dual Move Controls**: Move pieces via **drag-and-drop** (with floating piece preview and valid-target hover highlights) or **click-to-select / click-to-move**.
+- **Captured Pieces & Material Lead**: Live trays above and below the board display every piece captured by Black and White along with net material advantage (`+N`).
+- **Chess Rules**:
+  - Legal move generation and pin/check validation
+  - **Castling** (kingside and queenside, verifying unmoved king/rook, clear path, and not castling out of, through, or into check)
+  - **En passant** (immediate-turn capture and horizontal pin safety)
+  - **Pawn promotion** (modal picker to upgrade a pawn reaching the back rank to a Queen, Rook, Bishop, or Knight)
+  - **Check**, **Checkmate**, and **Stalemate** status indicators, plus **New Game** and **Main Menu** controls
 
-<p align="center">
-  <img width="571" height="600" src="https://user-images.githubusercontent.com/101680954/216171386-4a7028e9-fd49-4b4d-a0d2-abfda7345be4.png">
-</p>
+> **Note**: `Human vs Human` local play is fully playable; `Human vs Bot` currently launches a local board without an automated bot opponent implemented yet.
 
-<p align="center">
-  <img width="572" height="601" src="https://user-images.githubusercontent.com/101680954/216171190-b059c9d8-98cc-4b29-bafc-44dabade8f31.png">
-</p>
+## Requirements
 
-<p align="center">
-  <img width="570" height="602" src="https://user-images.githubusercontent.com/101680954/216171454-f459fefc-6c6a-4059-b33e-1c45947fcf06.png">
-</p>
+- Python 3.12+
+- [uv](https://docs.astral.sh/uv/)
 
-<p align="center">
-  <img width="572" height="603" src="https://user-images.githubusercontent.com/101680954/216171473-c8720d3e-c3d0-46d9-baea-8f90d74785c8.png">
-</p>
+## Setup & Running with `uv`
+
+1. Create the `.venv` virtual environment and install dependencies from `pyproject.toml` / `uv.lock`:
+
+```bash
+uv sync
+```
+
+2. Launch the game:
+
+```bash
+uv run python main.py
+```
+
+3. Run the unit and GUI test suite:
+
+```bash
+QT_QPA_PLATFORM=offscreen uv run python -m unittest discover -s tests -v
+```
+
+## Project Structure
+
+```text
+chess-game/
+├── main.py                       # Application entry point
+├── pyproject.toml                # Project metadata and PySide6 dependency
+├── uv.lock                       # Locked dependency graph for uv
+├── assets/
+│   └── pieces/                   # Chess piece PNG sprites
+├── src/
+│   ├── domain/                   # Pure chess rules & state
+│   │   ├── board.py              # Board matrix, move execution, check/castling/en passant
+│   │   ├── controller.py         # Facade between GUI and Game
+│   │   ├── exceptions.py         # Domain exception types
+│   │   ├── game.py               # Turns, captures, promotion, GameStatus
+│   │   ├── position.py           # Coordinate & grid conversions
+│   │   └── pieces/               # Piece base class & movement rules
+│   └── gui/                      # PySide6 presentation layer
+│       ├── theme.py              # Palette, styles, window defaults, PieceAssetStore
+│       ├── chess_app.py          # Window orchestration
+│       ├── home_page.py          # Mode selection window
+│       ├── board_gui.py          # Board screen & drag-and-drop handling
+│       └── widgets/              # CapturedPiecesBar, PromotionDialog, SquareBoardContainer
+└── tests/
+    ├── test_domain.py            # Chess rules tests
+    └── test_gui.py               # Offscreen PySide6 layout & interaction tests
+```
