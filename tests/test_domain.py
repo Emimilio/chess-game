@@ -48,6 +48,13 @@ class TestDomainRules(unittest.TestCase):
         self.assertIn(Position(3, 5), moves)
 
         self.controller.handle_square_click(Position(3, 5))
+        cap_event = self.controller.consume_last_capture()
+        self.assertIsNotNone(cap_event)
+        self.assertEqual(cap_event.attacker_type, PieceType.PAWN)
+        self.assertEqual(cap_event.captured_type, PieceType.PAWN)
+        self.assertEqual(cap_event.attacker_to, Position(3, 5))
+        self.assertEqual(cap_event.captured_at, Position(3, 4))
+        self.assertIsNone(self.controller.consume_last_capture())
         board = self.controller.get_board_state()
         self.assertIsNone(board[Position(3, 4).i][Position(3, 4).j])
         self.assertEqual(board[Position(3, 5).i][Position(3, 5).j].get_type(), PieceType.PAWN)

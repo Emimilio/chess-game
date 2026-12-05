@@ -1,5 +1,5 @@
 from .bot import BotDifficulty, StockfishBot
-from .game import Game, GameStatus
+from .game import CaptureEvent, Game, GameStatus
 from .pieces import Piece, PieceColor, PieceType
 from .position import Position
 from .time_control import TimeControl
@@ -61,6 +61,10 @@ class Controller:
     def get_captured_pieces(self) -> dict[PieceColor, list[Piece]]:
         """Return pieces captured by each player color."""
         return self.game.captured_pieces
+
+    def consume_last_capture(self) -> CaptureEvent | None:
+        """Return and clear the most recent CaptureEvent."""
+        return self.game.consume_last_capture()
 
     def has_pending_promotion(self) -> bool:
         """Return True when a pawn reached the back row and awaits promotion."""

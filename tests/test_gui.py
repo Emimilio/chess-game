@@ -9,13 +9,17 @@ from PySide6.QtWidgets import QFrame
 
 from src.domain import (
     TIME_CONTROLS_BY_KEY,
+    Bishop,
     BotDifficulty,
     GameStatus,
     King,
+    Knight,
     Pawn,
     PieceColor,
     PieceType,
     Position,
+    Queen,
+    Rook,
     TimeCategory,
     TimeControl,
     find_stockfish_binary,
@@ -236,6 +240,59 @@ class TestGuiIntegration(unittest.TestCase):
                 self.assertFalse(pm.isNull(), f"Missing sprite for {color} {piece_type}")
                 img = pm.toImage()
                 self.assertEqual(img.pixelColor(0, 0).alpha(), 0)
+
+    def test_capture_animations_for_all_piece_types(self):
+        from PySide6.QtTest import QTest
+        from src.gui import BoardGui
+
+        board = BoardGui()
+        board.initialize_game("human")
+        board.show()
+        self.chess_app.app.processEvents()
+
+        piece_classes = {
+            PieceType.PAWN: Pawn,
+            PieceType.KNIGHT: Knight,
+            PieceType.BISHOP: Bishop,
+            PieceType.ROOK: Rook,
+            PieceType.QUEEN: Queen,
+            PieceType.KING: King,
+        }
+        # Exercise every attacker and victim animation type
+        cases = [
+            (PieceType.PAWN, (3, 3), PieceType.PAWN, (4, 4)),
+            (PieceType.KNIGHT, (2, 2), PieceType.KNIGHT, (4, 3)),
+            (PieceType.BISHOP, (1, 1), PieceType.BISHOP, (3, 3)),
+            (PieceType.ROOK, (0, 2), PieceType.ROOK, (5, 2)),
+            (PieceType.QUEEN, (2, 2), PieceType.QUEEN, (5, 5)),
+            (PieceType.KING, (4, 3), PieceType.PAWN, (4, 4)),
+        ]
+        try:
+            for atype, (ax, ay), vtype, (vx, vy) in cases:
+                g = board.controller.game
+                g.board.board = [[None] * 8 for _ in range(8)]
+                g.board.board[Position(0, 0).i][Position(0, 0).j] = King(PieceColor.WHITE)
+                g.board.board[Position(7, 7).i][Position(7, 7).j] = King(PieceColor.BLACK)
+                g.board.board[Position(ax, ay).i][Position(ax, ay).j] = piece_classes[atype](PieceColor.WHITE)
+                g.board.board[Position(vx, vy).i][Position(vx, vy).j] = piece_classes[vtype](PieceColor.BLACK)
+                g.turn_index = 0
+                g.selected_piece = None
+                g.selected_position = None
+                board.draw_board([])
+
+                board._on_click(Position(ax, ay).i, Position(ax, ay).j)
+                board._on_click(Position(vx, vy).i, Position(vx, vy).j)
+                self.assertGreaterEqual(board.animation_overlay.active_count, 1)
+
+                # Step through animation repaint and verify clean completion
+                board.animation_overlay.repaint()
+                QTest.qWait(540)
+                self.chess_app.app.processEvents()
+                self.assertEqual(board.animation_overlay.active_count, 0)
+                dest_btn = board.buttons[(Position(vx, vy).j, Position(vx, vy).i)]
+                self.assertFalse(dest_btn.icon().isNull())
+        finally:
+            board.cleanup()
 
 
 if __name__ == "__main__":

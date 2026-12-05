@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from enum import Enum
 
 from .board import Board
@@ -5,6 +6,19 @@ from .bot import BotDifficulty, StockfishBot
 from .pieces import Piece, PieceColor, PieceType
 from .position import Position
 from .time_control import DEFAULT_TIME_CONTROL, TimeControl
+
+
+@dataclass(frozen=True)
+class CaptureEvent:
+    """Details about a capture move for UI animation."""
+
+    attacker_color: PieceColor
+    attacker_type: PieceType
+    attacker_from: Position
+    attacker_to: Position
+    captured_color: PieceColor
+    captured_type: PieceType
+    captured_at: Position
 
 
 class GameStatus(Enum):
@@ -38,6 +52,7 @@ class Game:
         self.selected_position: Position | None = None
         self.pending_promotion_position: Position | None = None
         self.pending_promotion_color: PieceColor | None = None
+        self.last_capture_event: CaptureEvent | None = None
         self.captured_pieces: dict[PieceColor, list[Piece]] = {
             PieceColor.WHITE: [],
             PieceColor.BLACK: [],
@@ -79,6 +94,7 @@ class Game:
         self.selected_position = None
         self.pending_promotion_position = None
         self.pending_promotion_color = None
+        self.last_capture_event = None
         self.captured_pieces = {
             PieceColor.WHITE: [],
             PieceColor.BLACK: [],
@@ -165,9 +181,25 @@ class Game:
             return
 
         moved_piece = self.selected_piece
-        captured_piece = self.board.move_piece(self.selected_position, position_clicked)
+        start_pos = self.selected_position
+        direct_target = self.board.get_piece(position_clicked)
+        captured_piece = self.board.move_piece(start_pos, position_clicked)
         if captured_piece is not None:
             self.captured_pieces[current_color].append(captured_piece)
+            captured_at = (
+                position_clicked
+                if direct_target is not None
+                else Position(position_clicked.x, start_pos.y)
+            )
+            self.last_capture_event = CaptureEvent(
+                attacker_color=current_color,
+                attacker_type=moved_piece.get_type(),
+                attacker_from=start_pos,
+                attacker_to=position_clicked,
+                captured_color=captured_piece.get_color(),
+                captured_type=captured_piece.get_type(),
+                captured_at=captured_at,
+            )
 
         self._record_move_clocks(moved_piece, captured_piece, current_color)
         self.selected_piece = None
@@ -239,9 +271,25 @@ class Game:
 
         start_pos, end_pos, promo_type = move
         moving_piece = self.board.get_piece(start_pos)
+        direct_target = self.board.get_piece(end_pos)
         captured_piece = self.board.move_piece(start_pos, end_pos)
         if captured_piece is not None:
             self.captured_pieces[self.bot_color].append(captured_piece)
+            if moving_piece is not None:
+                captured_at = (
+                    end_pos
+                    if direct_target is not None
+                    else Position(end_pos.x, start_pos.y)
+                )
+                self.last_capture_event = CaptureEvent(
+                    attacker_color=self.bot_color,
+                    attacker_type=moving_piece.get_type(),
+                    attacker_from=start_pos,
+                    attacker_to=end_pos,
+                    captured_color=captured_piece.get_color(),
+                    captured_type=captured_piece.get_type(),
+                    captured_at=captured_at,
+                )
 
         self._record_move_clocks(moving_piece, captured_piece, self.bot_color)
 
@@ -264,6 +312,12 @@ class Game:
         """Ask Stockfish for a move and apply it to the board."""
         move = self.compute_bot_move()
         return self.apply_bot_move(move)
+
+    def consume_last_capture(self) -> CaptureEvent | None:
+        """Return and clear the most recent CaptureEvent."""
+        event = self.last_capture_event
+        self.last_capture_event = None
+        return event
 
     def close(self) -> None:
         """Cleanly shut down any running bot engine subprocess."""

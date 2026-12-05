@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 from ..domain import (
     DEFAULT_TIME_CONTROL,
     BotDifficulty,
+    CaptureEvent,
     Controller,
     GameStatus,
     PieceColor,
@@ -53,6 +54,7 @@ from .theme import (
 )
 from .widgets import (
     PIECE_VALUES,
+    CaptureAnimationOverlay,
     CapturedPiecesBar,
     ChessSquareButton,
     PromotionDialog,
@@ -112,10 +114,14 @@ class BoardGui(QWidget):
         self._is_dragging = False
         self._press_handled_selection = False
         self._drag_hover_square: tuple[int, int] | None = None
+        self._animating_targets: set[tuple[int, int]] = set()
 
         self.buttons: dict[tuple[int, int], ChessSquareButton] = {}
         self._build_chrome()
         self.layout = self.board_container.grid_layout
+
+        self.animation_overlay = CaptureAnimationOverlay(self)
+        self.animation_overlay.setGeometry(0, 0, self.width(), self.height())
 
         self._drag_preview = QLabel(self)
         self._drag_preview.setAttribute(Qt.WA_TransparentForMouseEvents, True)
@@ -195,6 +201,8 @@ class BoardGui(QWidget):
         self._clock_timer.stop()
         self._game_generation += 1
         self._bot_thinking = False
+        self.animation_overlay.clear()
+        self._animating_targets.clear()
         self._wait_for_worker()
         self.back_to_menu.emit()
 
@@ -207,8 +215,15 @@ class BoardGui(QWidget):
         self._clock_timer.stop()
         self._game_generation += 1
         self._bot_thinking = False
+        self.animation_overlay.clear()
+        self._animating_targets.clear()
         self._wait_for_worker()
         self.controller.close()
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        if hasattr(self, "animation_overlay"):
+            self.animation_overlay.setGeometry(0, 0, self.width(), self.height())
 
     def closeEvent(self, event) -> None:
         self.cleanup()
@@ -240,6 +255,8 @@ class BoardGui(QWidget):
         self._clock_timer.stop()
         self._game_generation += 1
         self._bot_thinking = False
+        self.animation_overlay.clear()
+        self._animating_targets.clear()
         self._wait_for_worker()
         self._reset_drag_state()
 
@@ -452,7 +469,12 @@ class BoardGui(QWidget):
                     continue
 
                 button.setIconSize(icon_size)
-                if piece is None or (self._is_dragging and self._drag_origin == (i, j)):
+                is_hidden = (
+                    piece is None
+                    or (self._is_dragging and self._drag_origin == (i, j))
+                    or (i, j) in self._animating_targets
+                )
+                if is_hidden:
                     button.setIcon(QIcon())
                 else:
                     button.setIcon(
@@ -507,6 +529,8 @@ class BoardGui(QWidget):
             self._clock_timer.stop()
             self._game_generation += 1
             self._bot_thinking = False
+            self.animation_overlay.clear()
+            self._animating_targets.clear()
             self._reset_drag_state()
             if self._active_promo_dialog is not None:
                 self._active_promo_dialog.reject()
@@ -577,13 +601,71 @@ class BoardGui(QWidget):
         finally:
             self._active_promo_dialog = None
 
+    def _square_center_in_self(self, pos: Position):
+        btn = self.buttons.get((pos.j, pos.i))
+        if btn is None:
+            return None
+        return btn.mapTo(self, btn.rect().center()).toPointF()
+
+    def _play_capture_animation(self, event: CaptureEvent) -> None:
+        from_center = self._square_center_in_self(event.attacker_from)
+        to_center = self._square_center_in_self(event.attacker_to)
+        victim_center = self._square_center_in_self(event.captured_at)
+        if from_center is None or to_center is None or victim_center is None:
+            return
+
+        sq = self.board_container.square_size
+        icon_px = max(20, int(sq * 0.78))
+        attacker_pm = self._assets.get_pixmap(
+            event.attacker_color, event.attacker_type, icon_px
+        )
+        victim_pm = self._assets.get_pixmap(
+            event.captured_color, event.captured_type, icon_px
+        )
+
+        target_coord = (event.attacker_to.i, event.attacker_to.j)
+        self._animating_targets.add(target_coord)
+        target_btn = self.buttons.get((event.attacker_to.j, event.attacker_to.i))
+        if target_btn is not None:
+            target_btn.setIcon(QIcon())
+
+        def _finish() -> None:
+            self._animating_targets.discard(target_coord)
+            self._refresh_square_icon(target_coord[0], target_coord[1])
+
+        self.animation_overlay.play_capture(
+            event=event,
+            from_center=from_center,
+            to_center=to_center,
+            victim_center=victim_center,
+            square_size=sq,
+            attacker_pixmap=attacker_pm,
+            victim_pixmap=victim_pm,
+            on_finished=_finish,
+        )
+
+    def _refresh_square_icon(self, row: int, col: int) -> None:
+        button = self.buttons.get((col, row))
+        if button is None:
+            return
+        piece = self.controller.get_board_state()[row][col]
+        icon_px = max(20, int(self.board_container.square_size * 0.78))
+        button.setIconSize(QSize(icon_px, icon_px))
+        if piece is None or (row, col) in self._animating_targets:
+            button.setIcon(QIcon())
+        else:
+            button.setIcon(self._assets.get_icon(piece.get_color(), piece.get_type(), icon_px))
+
     def _on_click(self, i: int, j: int) -> None:
         if self._bot_thinking or self.controller.is_bot_turn() or self._is_game_over():
             return
 
         position = Position.from_grid(i, j)
         valid_positions = self.controller.handle_square_click(position)
+        capture_event = self.controller.consume_last_capture()
         self.draw_board(valid_positions)
+        if capture_event is not None:
+            self._play_capture_animation(capture_event)
 
         if self.controller.has_pending_promotion():
             promo_color = self.controller.get_pending_promotion_color()
@@ -622,7 +704,10 @@ class BoardGui(QWidget):
             return
         self._bot_thinking = False
         self.controller.apply_bot_move(move)
+        capture_event = self.controller.consume_last_capture()
         self.draw_board([])
+        if capture_event is not None:
+            self._play_capture_animation(capture_event)
 
     def _on_bot_move_failed(self, generation: int, message: str) -> None:
         if generation != self._game_generation:
