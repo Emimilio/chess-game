@@ -239,12 +239,18 @@ class StockfishBot:
         active_color: PieceColor,
         halfmove_clock: int = 0,
         fullmove_number: int = 1,
+        movetime_override_ms: int | None = None,
     ) -> tuple[Position, Position, PieceType | None] | None:
         """Ask Stockfish for the best move from the given board state."""
         self._ensure_started()
         fen = board_to_fen(board, active_color, halfmove_clock, fullmove_number)
         self._send(f"position fen {fen}")
-        self._send(f"go movetime {self.difficulty.movetime_ms}")
+        movetime = (
+            movetime_override_ms
+            if movetime_override_ms is not None
+            else self.difficulty.movetime_ms
+        )
+        self._send(f"go movetime {max(20, movetime)}")
         best_line = self._read_until("bestmove")
         parts = best_line.split()
         if len(parts) < 2 or parts[1] == "(none)":

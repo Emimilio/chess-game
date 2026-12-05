@@ -5,6 +5,15 @@ from .exceptions import ChessError
 from .game import Game, GameStatus
 from .pieces import Bishop, King, Knight, Pawn, Piece, PieceColor, PieceType, Queen, Rook
 from .position import Position
+from .time_control import (
+    DEFAULT_TIME_CONTROL,
+    TIME_CONTROLS,
+    TIME_CONTROLS_BY_KEY,
+    TimeCategory,
+    TimeControl,
+    format_clock,
+    get_time_controls_for_category,
+)
 
 __all__ = [
     "Bishop",
@@ -12,6 +21,7 @@ __all__ = [
     "BotDifficulty",
     "ChessError",
     "Controller",
+    "DEFAULT_TIME_CONTROL",
     "Game",
     "GameStatus",
     "King",
@@ -24,7 +34,13 @@ __all__ = [
     "Queen",
     "Rook",
     "StockfishBot",
+    "TIME_CONTROLS",
+    "TIME_CONTROLS_BY_KEY",
+    "TimeCategory",
+    "TimeControl",
     "board_to_fen",
     "find_stockfish_binary",
+    "format_clock",
+    "get_time_controls_for_category",
     "parse_uci_move",
 ]

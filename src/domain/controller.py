@@ -2,6 +2,7 @@ from .bot import BotDifficulty, StockfishBot
 from .game import Game, GameStatus
 from .pieces import Piece, PieceColor, PieceType
 from .position import Position
+from .time_control import TimeControl
 
 
 class Controller:
@@ -15,9 +16,12 @@ class Controller:
         mode: str,
         difficulty: BotDifficulty = BotDifficulty.MEDIUM,
         bot: StockfishBot | None = None,
+        time_control: TimeControl | None = None,
     ) -> None:
-        """Initialize a new game in the given mode ('human' or 'bot')."""
-        self.game.initialize(mode, difficulty=difficulty, bot=bot)
+        """Initialize a new game in the given mode, difficulty, and time control."""
+        self.game.initialize(
+            mode, difficulty=difficulty, bot=bot, time_control=time_control
+        )
 
     def handle_square_click(self, position: Position) -> list[Position]:
         """Process a square interaction and return legal moves for any selected piece."""
@@ -69,6 +73,22 @@ class Controller:
     def promote_pawn(self, piece_type: PieceType) -> bool:
         """Promote the pending pawn to the chosen PieceType."""
         return self.game.promote_pawn(piece_type)
+
+    def tick_clock(self, elapsed_seconds: float) -> bool:
+        """Advance the active player's clock by elapsed_seconds."""
+        return self.game.tick_clock(elapsed_seconds)
+
+    def get_remaining_time(self, color: PieceColor) -> float | None:
+        """Return remaining seconds for color, or None when untimed."""
+        return self.game.get_remaining_time(color)
+
+    def get_timed_out_color(self) -> PieceColor | None:
+        """Return the player color whose clock hit zero, if any."""
+        return self.game.timed_out_color
+
+    def get_time_control(self) -> TimeControl:
+        """Return the active TimeControl."""
+        return self.game.time_control
 
     def is_bot_turn(self) -> bool:
         """Return True when Stockfish should play the next move."""

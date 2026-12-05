@@ -1,3 +1,5 @@
+import time
+
 from PySide6.QtCore import QPoint, QSize, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
@@ -13,6 +15,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..domain import (
+    DEFAULT_TIME_CONTROL,
     BotDifficulty,
     Controller,
     GameStatus,
@@ -20,6 +23,7 @@ from ..domain import (
     PieceType,
     Position,
     StockfishBot,
+    TimeControl,
 )
 from .theme import (
     ACCENT_PRIMARY,
@@ -76,7 +80,7 @@ class _BotMoveWorker(QThread):
 
 
 class BoardGui(QWidget):
-    """Main chess gameplay window with responsive board, captures, drag-and-drop, and Stockfish."""
+    """Main chess gameplay window with responsive board, clocks, captures, and Stockfish."""
 
     back_to_menu = Signal()
 
@@ -88,6 +92,7 @@ class BoardGui(QWidget):
         self.controller = Controller()
         self.game_mode = "human"
         self.bot_difficulty = BotDifficulty.MEDIUM
+        self.time_control: TimeControl = DEFAULT_TIME_CONTROL
         self._custom_bot: StockfishBot | None = None
         self._assets = PieceAssetStore()
         self._last_valid_moves: list[Position] = []
@@ -95,6 +100,12 @@ class BoardGui(QWidget):
         self._bot_thinking = False
         self._game_generation = 0
         self._bot_worker: _BotMoveWorker | None = None
+        self._active_promo_dialog: PromotionDialog | None = None
+
+        self._clock_timer = QTimer(self)
+        self._clock_timer.setInterval(100)
+        self._clock_timer.timeout.connect(self._on_clock_tick)
+        self._last_clock_tick = time.monotonic()
 
         self._drag_origin: tuple[int, int] | None = None
         self._press_global_pos: QPoint | None = None
@@ -157,7 +168,7 @@ class BoardGui(QWidget):
         header_layout.addLayout(turn_container)
         header_layout.addStretch(1)
 
-        self.status_label = QLabel("Human vs Human")
+        self.status_label = QLabel("Rapid • 10 min")
         self.status_label.setFont(make_font(12, bold=True))
         self.status_label.setAlignment(Qt.AlignCenter)
         header_layout.addWidget(self.status_label)
@@ -181,6 +192,7 @@ class BoardGui(QWidget):
         return header_frame
 
     def _on_back_to_menu(self) -> None:
+        self._clock_timer.stop()
         self._game_generation += 1
         self._bot_thinking = False
         self._wait_for_worker()
@@ -191,7 +203,8 @@ class BoardGui(QWidget):
             self._bot_worker.wait(2000)
 
     def cleanup(self) -> None:
-        """Release any active bot worker and Stockfish subprocess."""
+        """Stop timers and release any active bot worker and Stockfish subprocess."""
+        self._clock_timer.stop()
         self._game_generation += 1
         self._bot_thinking = False
         self._wait_for_worker()
@@ -221,8 +234,10 @@ class BoardGui(QWidget):
         mode: str,
         difficulty: BotDifficulty = BotDifficulty.MEDIUM,
         bot: StockfishBot | None = None,
+        time_control: TimeControl | None = None,
     ) -> None:
-        """Start a fresh game in the given mode ('human' or 'bot')."""
+        """Start a fresh game in the given mode, difficulty, and time control."""
+        self._clock_timer.stop()
         self._game_generation += 1
         self._bot_thinking = False
         self._wait_for_worker()
@@ -230,15 +245,30 @@ class BoardGui(QWidget):
 
         self.game_mode = mode
         self.bot_difficulty = difficulty
+        self.time_control = time_control or DEFAULT_TIME_CONTROL
         if bot is not None:
             self._custom_bot = bot
-        self.controller.initialize_game(mode, difficulty=difficulty, bot=self._custom_bot)
+
+        self.controller.initialize_game(
+            mode,
+            difficulty=difficulty,
+            bot=self._custom_bot,
+            time_control=self.time_control,
+        )
         self._last_valid_moves = []
         self.initialize_gui()
 
+        if self.time_control.is_timed:
+            self._last_clock_tick = time.monotonic()
+            self._clock_timer.start()
+
     def restart_game(self) -> None:
-        """Reset the current game in the active mode."""
-        self.initialize_game(self.game_mode, difficulty=self.bot_difficulty)
+        """Reset the current game in the active mode and time control."""
+        self.initialize_game(
+            self.game_mode,
+            difficulty=self.bot_difficulty,
+            time_control=self.time_control,
+        )
 
     def initialize_gui(self) -> None:
         """Build the 8x8 square buttons once and render the current board state."""
@@ -289,8 +319,15 @@ class BoardGui(QWidget):
         row = min(7, max(0, local.y() // sq))
         return (row, col)
 
+    def _is_game_over(self) -> bool:
+        return self.controller.get_game_status() in (
+            GameStatus.CHECKMATE,
+            GameStatus.STALEMATE,
+            GameStatus.TIMEOUT,
+        )
+
     def _on_square_press(self, row: int, col: int, global_pos: QPoint) -> None:
-        if self._bot_thinking or self.controller.is_bot_turn():
+        if self._bot_thinking or self.controller.is_bot_turn() or self._is_game_over():
             return
         self._reset_drag_state()
         board = self.controller.get_board_state()
@@ -302,7 +339,12 @@ class BoardGui(QWidget):
             self._on_click(row, col)
 
     def _on_square_drag_move(self, global_pos: QPoint) -> None:
-        if self._bot_thinking or self._drag_origin is None or self._press_global_pos is None:
+        if (
+            self._bot_thinking
+            or self._is_game_over()
+            or self._drag_origin is None
+            or self._press_global_pos is None
+        ):
             return
 
         if not self._is_dragging:
@@ -340,7 +382,7 @@ class BoardGui(QWidget):
             self._apply_square_styles()
 
     def _on_square_release(self, row: int, col: int, global_pos: QPoint) -> None:
-        if self._bot_thinking or self.controller.is_bot_turn():
+        if self._bot_thinking or self.controller.is_bot_turn() or self._is_game_over():
             self._reset_drag_state()
             return
 
@@ -394,7 +436,7 @@ class BoardGui(QWidget):
                 button.setStyleSheet(self._square_stylesheet(bg, hover))
 
     def draw_board(self, valid_moves: list[Position]) -> None:
-        """Render the board squares, piece icons, turn/status header, and capture bars."""
+        """Render the board squares, piece icons, clocks, turn/status header, and capture bars."""
         self._last_valid_moves = list(valid_moves) if valid_moves else []
         board = self.controller.get_board_state()
 
@@ -419,6 +461,10 @@ class BoardGui(QWidget):
 
         self._update_status_bar()
         self._update_captured_bars()
+        self._update_clocks_ui()
+
+        if self._is_game_over():
+            self._clock_timer.stop()
 
     def _update_captured_bars(self) -> None:
         captured = self.controller.get_captured_pieces()
@@ -435,6 +481,39 @@ class BoardGui(QWidget):
             black_captured, black_score - white_score, self._assets.get_pixmap
         )
 
+    def _update_clocks_ui(self) -> None:
+        current_turn = self.controller.get_current_turn()
+        timed_out = self.controller.get_timed_out_color()
+        game_over = self._is_game_over()
+
+        self.white_captured_bar.update_clock(
+            self.controller.get_remaining_time(PieceColor.WHITE),
+            is_active=(not game_over and current_turn == PieceColor.WHITE),
+            is_flagged=(timed_out == PieceColor.WHITE),
+        )
+        self.black_captured_bar.update_clock(
+            self.controller.get_remaining_time(PieceColor.BLACK),
+            is_active=(not game_over and current_turn == PieceColor.BLACK),
+            is_flagged=(timed_out == PieceColor.BLACK),
+        )
+
+    def _on_clock_tick(self) -> None:
+        now = time.monotonic()
+        elapsed = now - self._last_clock_tick
+        self._last_clock_tick = now
+
+        timed_out = self.controller.tick_clock(elapsed)
+        if timed_out:
+            self._clock_timer.stop()
+            self._game_generation += 1
+            self._bot_thinking = False
+            self._reset_drag_state()
+            if self._active_promo_dialog is not None:
+                self._active_promo_dialog.reject()
+            self.draw_board([])
+        else:
+            self._update_clocks_ui()
+
     def _update_status_bar(self) -> None:
         current_color = self.controller.get_current_turn()
         if current_color == PieceColor.WHITE:
@@ -443,16 +522,19 @@ class BoardGui(QWidget):
                 "background-color: #f8f9fa; border: 2px solid #95a5a6; border-radius: 8px;"
             )
         else:
-            turn_text = (
-                "Stockfish's Turn" if self.game_mode == "bot" else "Black's Turn"
-            )
+            turn_text = "Stockfish's Turn" if self.game_mode == "bot" else "Black's Turn"
             self.turn_label.setText(turn_text)
             self.turn_swatch.setStyleSheet(
                 "background-color: #1c2630; border: 2px solid #95a5a6; border-radius: 8px;"
             )
 
         status = self.controller.get_game_status()
-        if status == GameStatus.CHECKMATE:
+        if status == GameStatus.TIMEOUT:
+            flagged = self.controller.get_timed_out_color()
+            winner = "Black" if flagged == PieceColor.WHITE else "White"
+            text = f"Time Out — {winner} Wins!"
+            pill_bg, pill_fg = DANGER_BG, "#ffffff"
+        elif status == GameStatus.CHECKMATE:
             winner = "Black" if current_color == PieceColor.WHITE else "White"
             text = f"Checkmate — {winner} Wins!"
             pill_bg, pill_fg = ACCENT_PRIMARY, "#ffffff"
@@ -466,10 +548,11 @@ class BoardGui(QWidget):
             text = "Check!"
             pill_bg, pill_fg = DANGER_BG, "#ffffff"
         else:
+            tc_text = self.time_control.display_name
             if self.game_mode == "bot":
-                text = f"Stockfish • {self.bot_difficulty.label}"
+                text = f"Stockfish ({self.bot_difficulty.label}) • {tc_text}"
             else:
-                text = "Human vs Human"
+                text = tc_text
             pill_bg, pill_fg = BG_SURFACE_ALT, TEXT_SECONDARY
 
         self.status_label.setText(text)
@@ -487,11 +570,15 @@ class BoardGui(QWidget):
 
     def _prompt_promotion_choice(self, piece_color: PieceColor) -> PieceType:
         dialog = PromotionDialog(piece_color, self._assets.get_icon, parent=self)
-        dialog.exec()
-        return dialog.selected_piece_type
+        self._active_promo_dialog = dialog
+        try:
+            dialog.exec()
+            return dialog.selected_piece_type
+        finally:
+            self._active_promo_dialog = None
 
     def _on_click(self, i: int, j: int) -> None:
-        if self._bot_thinking or self.controller.is_bot_turn():
+        if self._bot_thinking or self.controller.is_bot_turn() or self._is_game_over():
             return
 
         position = Position.from_grid(i, j)
@@ -502,8 +589,9 @@ class BoardGui(QWidget):
             promo_color = self.controller.get_pending_promotion_color()
             if promo_color is not None:
                 chosen_type = self._prompt_promotion_choice(promo_color)
-                self.controller.promote_pawn(chosen_type)
-                self.draw_board([])
+                if not self._is_game_over():
+                    self.controller.promote_pawn(chosen_type)
+                    self.draw_board([])
 
         if self.controller.is_bot_turn():
             self._schedule_bot_move()

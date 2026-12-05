@@ -5,14 +5,19 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QPoint, QSize, Qt, QTimer
 from PySide6.QtGui import QMouseEvent
+from PySide6.QtWidgets import QFrame
 
 from src.domain import (
+    TIME_CONTROLS_BY_KEY,
     BotDifficulty,
+    GameStatus,
     King,
     Pawn,
     PieceColor,
     PieceType,
     Position,
+    TimeCategory,
+    TimeControl,
     find_stockfish_binary,
 )
 from src.gui import ChessApp
@@ -174,6 +179,51 @@ class TestGuiIntegration(unittest.TestCase):
             self.assertFalse(board._bot_thinking)
             self.assertEqual(board.controller.get_current_turn(), PieceColor.WHITE)
             self.assertEqual(board.turn_label.text(), "White's Turn")
+        finally:
+            board.cleanup()
+
+    def test_home_time_control_selection_and_board_clocks(self):
+        from src.gui import HomePage
+
+        home = HomePage()
+        self.chess_app.home_page = home
+        home.game_started.connect(self.chess_app.start_chess_game)
+        home.show()
+        self.chess_app.app.processEvents()
+
+        # Verify HomeContainer fits comfortably inside minimum window height
+        container = home.findChild(QFrame, "HomeContainer")
+        self.assertLessEqual(container.sizeHint().height(), 560)
+
+        # Switch to Blitz -> 3 | 2
+        home.category_buttons[TimeCategory.BLITZ].click()
+        self.chess_app.app.processEvents()
+        preset_labels = [btn.text() for btn in home.preset_buttons]
+        self.assertEqual(preset_labels, ["3 min", "3 | 2", "5 min"])
+        home.preset_buttons[1].click()
+        self.assertEqual(home.time_control, TIME_CONTROLS_BY_KEY["blitz_3_2"])
+
+        home.start_game()
+        self.chess_app.app.processEvents()
+        board = self.chess_app.game_board
+        try:
+            self.assertEqual(board.white_captured_bar.clock_label.text(), "03:00")
+            self.assertEqual(board.black_captured_bar.clock_label.text(), "03:00")
+            self.assertIn("Blitz", board.status_label.text())
+
+            # Test untimed clock formatting
+            board.initialize_game("human", time_control=TIME_CONTROLS_BY_KEY["untimed"])
+            self.assertEqual(board.white_captured_bar.clock_label.text(), "∞")
+            self.assertEqual(board.black_captured_bar.clock_label.text(), "∞")
+
+            # Test timeout UI state
+            tiny_tc = TimeControl("tiny", TimeCategory.BULLET, "1s", 1, 0)
+            board.initialize_game("human", time_control=tiny_tc)
+            board.controller.tick_clock(1.5)
+            board.draw_board([])
+            self.assertEqual(board.controller.get_game_status(), GameStatus.TIMEOUT)
+            self.assertEqual(board.white_captured_bar.clock_label.text(), "0:00.0")
+            self.assertEqual(board.status_label.text(), "Time Out — Black Wins!")
         finally:
             board.cleanup()
 

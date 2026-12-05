@@ -1,7 +1,7 @@
 import sys
 from PySide6.QtWidgets import QApplication, QWidget
 
-from ..domain import BotDifficulty
+from ..domain import DEFAULT_TIME_CONTROL, BotDifficulty
 from .board_gui import BoardGui
 from .home_page import HomePage
 from .theme import load_app_icon, make_font
@@ -41,7 +41,7 @@ class ChessApp:
             target.show()
 
     def start_chess_game(self, mode: str) -> None:
-        """Start the chess game with the selected mode."""
+        """Start the chess game with the selected mode, difficulty, and time control."""
         if self.game_board is None:
             self.game_board = BoardGui()
             self.game_board.back_to_menu.connect(self.return_to_home)
@@ -51,7 +51,14 @@ class ChessApp:
             if self.home_page is not None
             else BotDifficulty.MEDIUM
         )
-        self.game_board.initialize_game(mode, difficulty=difficulty)
+        time_control = (
+            self.home_page.time_control
+            if self.home_page is not None
+            else DEFAULT_TIME_CONTROL
+        )
+        self.game_board.initialize_game(
+            mode, difficulty=difficulty, time_control=time_control
+        )
         self._switch_window(self.home_page, self.game_board)
 
     def return_to_home(self) -> None:

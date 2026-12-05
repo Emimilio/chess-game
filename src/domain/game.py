@@ -4,6 +4,7 @@ from .board import Board
 from .bot import BotDifficulty, StockfishBot
 from .pieces import Piece, PieceColor, PieceType
 from .position import Position
+from .time_control import DEFAULT_TIME_CONTROL, TimeControl
 
 
 class GameStatus(Enum):
@@ -11,14 +12,16 @@ class GameStatus(Enum):
     CHECK = "check"
     CHECKMATE = "checkmate"
     STALEMATE = "stalemate"
+    TIMEOUT = "timeout"
 
 
 class Game:
-    """Manages turn order, piece selection, captures, promotion, bot turns, and win state."""
+    """Manages turn order, chess clocks, captures, promotion, bot turns, and win state."""
 
     def __init__(self):
         self.colors = [PieceColor.WHITE, PieceColor.BLACK]
         self.mode = "human"
+        self.time_control: TimeControl = DEFAULT_TIME_CONTROL
         self.bot_color = PieceColor.BLACK
         self.bot_difficulty = BotDifficulty.MEDIUM
         self.bot: StockfishBot | None = None
@@ -26,6 +29,11 @@ class Game:
         self.turn_index = 0
         self.halfmove_clock = 0
         self.fullmove_number = 1
+        self.clocks: dict[PieceColor, float] = {
+            PieceColor.WHITE: float(self.time_control.initial_seconds),
+            PieceColor.BLACK: float(self.time_control.initial_seconds),
+        }
+        self.timed_out_color: PieceColor | None = None
         self.selected_piece: Piece | None = None
         self.selected_position: Position | None = None
         self.pending_promotion_position: Position | None = None
@@ -40,10 +48,13 @@ class Game:
         mode: str = "human",
         difficulty: BotDifficulty = BotDifficulty.MEDIUM,
         bot: StockfishBot | None = None,
+        time_control: TimeControl | None = None,
     ) -> None:
-        """Reset the game state for the requested mode ('human' or 'bot')."""
+        """Reset the game state for the requested mode, difficulty, and time control."""
         self.mode = mode
         self.bot_difficulty = difficulty
+        self.time_control = time_control or DEFAULT_TIME_CONTROL
+
         if bot is not None:
             if self.bot is not None and self.bot is not bot:
                 self.bot.close()
@@ -59,6 +70,11 @@ class Game:
         self.turn_index = 0
         self.halfmove_clock = 0
         self.fullmove_number = 1
+        self.clocks = {
+            PieceColor.WHITE: float(self.time_control.initial_seconds),
+            PieceColor.BLACK: float(self.time_control.initial_seconds),
+        }
+        self.timed_out_color = None
         self.selected_piece = None
         self.selected_position = None
         self.pending_promotion_position = None
@@ -85,9 +101,47 @@ class Game:
         if moving_color == PieceColor.BLACK:
             self.fullmove_number += 1
 
+    def _apply_increment_and_advance_turn(self, moving_color: PieceColor) -> None:
+        if self.time_control.is_timed and self.timed_out_color is None:
+            self.clocks[moving_color] += self.time_control.increment_seconds
+        self.change_current_colors_turn()
+
+    def tick_clock(self, elapsed_seconds: float) -> bool:
+        """Advance the active player's clock; return True if a timeout occurred."""
+        if (
+            not self.time_control.is_timed
+            or elapsed_seconds <= 0
+            or self.timed_out_color is not None
+        ):
+            return False
+
+        if self.get_status() in (
+            GameStatus.CHECKMATE,
+            GameStatus.STALEMATE,
+            GameStatus.TIMEOUT,
+        ):
+            return False
+
+        active_color = self.get_current_colors_turn()
+        self.clocks[active_color] = max(0.0, self.clocks[active_color] - elapsed_seconds)
+        if self.clocks[active_color] <= 0.0:
+            self.timed_out_color = active_color
+            self.selected_piece = None
+            self.selected_position = None
+            self.pending_promotion_position = None
+            self.pending_promotion_color = None
+            return True
+        return False
+
+    def get_remaining_time(self, color: PieceColor) -> float | None:
+        """Return remaining seconds for color, or None when playing Untimed."""
+        if not self.time_control.is_timed:
+            return None
+        return self.clocks[color]
+
     def select_piece(self, position_clicked: Position) -> None:
         """Handle selecting a piece or moving the selected piece to position_clicked."""
-        if self.pending_promotion_position is not None:
+        if self.timed_out_color is not None or self.pending_promotion_position is not None:
             return
 
         current_color = self.get_current_colors_turn()
@@ -125,27 +179,33 @@ class Game:
             self.pending_promotion_color = current_color
             return
 
-        self.change_current_colors_turn()
+        self._apply_increment_and_advance_turn(current_color)
 
     def promote_pawn(self, piece_type: PieceType) -> bool:
         """Complete a pending pawn promotion and advance to the next player's turn."""
-        if self.pending_promotion_position is None or self.pending_promotion_color is None:
+        if (
+            self.timed_out_color is not None
+            or self.pending_promotion_position is None
+            or self.pending_promotion_color is None
+        ):
             return False
 
+        moving_color = self.pending_promotion_color
         self.board.promote_pawn(
             self.pending_promotion_position,
             piece_type,
-            self.pending_promotion_color,
+            moving_color,
         )
         self.pending_promotion_position = None
         self.pending_promotion_color = None
-        self.change_current_colors_turn()
+        self._apply_increment_and_advance_turn(moving_color)
         return True
 
     def is_bot_turn(self) -> bool:
         """Return True when the active game is in bot mode and it is the bot's move."""
         return (
             self.mode == "bot"
+            and self.timed_out_color is None
             and self.pending_promotion_position is None
             and self.get_current_colors_turn() == self.bot_color
             and self.get_status() in (GameStatus.PLAYING, GameStatus.CHECK)
@@ -157,11 +217,19 @@ class Game:
             return None
         if self.bot is None:
             self.bot = StockfishBot(difficulty=self.bot_difficulty)
+
+        movetime_override = None
+        if self.time_control.is_timed:
+            remaining_ms = int(self.clocks[self.bot_color] * 1000)
+            budget_ms = max(25, remaining_ms // 6)
+            movetime_override = min(self.bot_difficulty.movetime_ms, budget_ms)
+
         return self.bot.choose_move(
             self.board.copy(),
             self.bot_color,
             self.halfmove_clock,
             self.fullmove_number,
+            movetime_override_ms=movetime_override,
         )
 
     def apply_bot_move(self, move) -> bool:
@@ -189,7 +257,7 @@ class Game:
 
         self.selected_piece = None
         self.selected_position = None
-        self.change_current_colors_turn()
+        self._apply_increment_and_advance_turn(self.bot_color)
         return True
 
     def play_bot_turn(self) -> bool:
@@ -215,7 +283,10 @@ class Game:
         self.turn_index = (self.turn_index + 1) % len(self.colors)
 
     def get_status(self) -> GameStatus:
-        """Evaluate the current player's game status (playing, check, checkmate, stalemate)."""
+        """Evaluate the current game status (playing, check, checkmate, stalemate, timeout)."""
+        if self.timed_out_color is not None:
+            return GameStatus.TIMEOUT
+
         current_color = self.get_current_colors_turn()
         in_check = self.board.is_king_in_check(current_color)
         has_moves = len(self.board.get_all_players_valid_moves(current_color)) > 0

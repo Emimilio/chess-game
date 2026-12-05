@@ -1,6 +1,7 @@
 import unittest
 
 from src.domain import (
+    TIME_CONTROLS_BY_KEY,
     BotDifficulty,
     Controller,
     GameStatus,
@@ -12,8 +13,11 @@ from src.domain import (
     Position,
     Rook,
     StockfishBot,
+    TimeCategory,
+    TimeControl,
     board_to_fen,
     find_stockfish_binary,
+    format_clock,
     parse_uci_move,
 )
 
@@ -170,6 +174,41 @@ class TestDomainRules(unittest.TestCase):
             self.assertFalse(self.controller.is_bot_turn())
         finally:
             self.controller.close()
+
+    def test_time_control_presets_increment_and_timeout(self):
+        self.assertEqual(format_clock(None), "∞")
+        self.assertEqual(format_clock(180), "03:00")
+        self.assertEqual(format_clock(9.4), "0:09.4")
+        self.assertEqual(format_clock(1800), "30:00")
+
+        # Blitz 3 | 2 increment adds 2 seconds after White moves
+        blitz = TIME_CONTROLS_BY_KEY["blitz_3_2"]
+        self.controller.initialize_game("human", time_control=blitz)
+        self.controller.tick_clock(5.0)
+        self.assertAlmostEqual(
+            self.controller.get_remaining_time(PieceColor.WHITE), 175.0, places=2
+        )
+        self._move(4, 1, 4, 3)  # White plays e2-e4
+        self.assertAlmostEqual(
+            self.controller.get_remaining_time(PieceColor.WHITE), 177.0, places=2
+        )
+
+        # Timeout freezes game and blocks further moves
+        short_bullet = TimeControl("test_bullet", TimeCategory.BULLET, "5s", 5, 0)
+        self.controller.initialize_game("human", time_control=short_bullet)
+        self.assertFalse(self.controller.tick_clock(2.0))
+        self.assertTrue(self.controller.tick_clock(3.5))
+        self.assertEqual(self.controller.get_game_status(), GameStatus.TIMEOUT)
+        self.assertEqual(self.controller.get_timed_out_color(), PieceColor.WHITE)
+        self.controller.handle_square_click(Position(4, 1))
+        self.assertIsNone(self.controller.get_selected_position())
+
+        # Untimed mode has no clock countdown
+        untimed = TIME_CONTROLS_BY_KEY["untimed"]
+        self.controller.initialize_game("human", time_control=untimed)
+        self.assertIsNone(self.controller.get_remaining_time(PieceColor.WHITE))
+        self.assertFalse(self.controller.tick_clock(1000.0))
+        self.assertEqual(self.controller.get_game_status(), GameStatus.PLAYING)
 
 
 if __name__ == "__main__":
