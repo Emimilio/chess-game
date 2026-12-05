@@ -1,85 +1,127 @@
+from enum import Enum
+
 from .board import Board
-from .pieces import PieceColor
+from .pieces import Piece, PieceColor, PieceType
 from .position import Position
-from .pieces.piece import Piece
+
+
+class GameStatus(Enum):
+    PLAYING = "playing"
+    CHECK = "check"
+    CHECKMATE = "checkmate"
+    STALEMATE = "stalemate"
+
 
 class Game:
+    """Manages turn order, piece selection, captures, promotion, and win state."""
 
     def __init__(self):
-        self.player1 = None
-        self.player2 = None
-        self.board = Board()
         self.colors = [PieceColor.WHITE, PieceColor.BLACK]
-        self.turn_index = 0
-        self.selected_piece: Piece = None
-        self.selected_position: Position = None
-    
-    def initialize(self, mode):
-        """
-        Mode is either human vs human or human vs bot
-        mode: str = 'human' or 'bot'
-        """
+        self.mode = "human"
         self.board = Board()
+        self.turn_index = 0
+        self.selected_piece: Piece | None = None
+        self.selected_position: Position | None = None
+        self.pending_promotion_position: Position | None = None
+        self.pending_promotion_color: PieceColor | None = None
+        self.captured_pieces: dict[PieceColor, list[Piece]] = {
+            PieceColor.WHITE: [],
+            PieceColor.BLACK: [],
+        }
 
-    def select_piece(self, position_clicked: Position):
+    def initialize(self, mode: str = "human") -> None:
+        """Reset the game state for the requested mode ('human' or 'bot')."""
+        self.mode = mode
+        self.board = Board()
+        self.turn_index = 0
+        self.selected_piece = None
+        self.selected_position = None
+        self.pending_promotion_position = None
+        self.pending_promotion_color = None
+        self.captured_pieces = {
+            PieceColor.WHITE: [],
+            PieceColor.BLACK: [],
+        }
 
-        self.check_win()
-
-        piece_clicked = self.board.get_piece(position_clicked)
-
-        if self.selected_piece is None and piece_clicked is None:
+    def select_piece(self, position_clicked: Position) -> None:
+        """Handle selecting a piece or moving the selected piece to position_clicked."""
+        if self.pending_promotion_position is not None:
             return
 
-        elif self.selected_piece is None and piece_clicked is not None:
-            if piece_clicked.get_color() == self.get_current_colors_turn():
-                self.selected_piece = piece_clicked
-                self.selected_position = position_clicked
+        piece_clicked = self.board.get_piece(position_clicked)
+        current_color = self.get_current_colors_turn()
 
-        elif self.selected_piece is not None:
-            if piece_clicked is not None:
-                if piece_clicked.get_color() == self.get_current_colors_turn():
-                    self.selected_piece = piece_clicked
-                    self.selected_position = position_clicked
-                    return
+        if piece_clicked is not None and piece_clicked.get_color() == current_color:
+            self.selected_piece = piece_clicked
+            self.selected_position = position_clicked
+            return
 
-            valid_moves = self.selected_piece.get_valid_moves(self.selected_position, self.board)
+        if self.selected_piece is None or self.selected_position is None:
+            return
 
-            if position_clicked in valid_moves:
-                self.board.move_piece(self.selected_position, position_clicked)
-                self.selected_piece = None
-                self.selected_position = None
-                self.change_current_colors_turn()
+        valid_moves = self.selected_piece.get_valid_moves(
+            self.selected_position, self.board
+        )
+        if position_clicked not in valid_moves:
+            return
 
-                color = self.get_current_colors_turn()
-                print(f"king of color: {color} is in check: {self.board.is_king_in_check(color)}")
+        moved_piece = self.selected_piece
+        captured_piece = self.board.move_piece(self.selected_position, position_clicked)
+        if captured_piece is not None:
+            self.captured_pieces[current_color].append(captured_piece)
 
-    def get_valid_moves(self):
-        valid_moves = []
-        if self.selected_piece is not None:
-            valid_moves = self.selected_piece.get_valid_moves(self.selected_position, self.board)
+        self.selected_piece = None
+        self.selected_position = None
 
-        return valid_moves
+        promotion_row = 7 if current_color == PieceColor.WHITE else 0
+        if moved_piece.get_type() == PieceType.PAWN and position_clicked.y == promotion_row:
+            self.pending_promotion_position = position_clicked
+            self.pending_promotion_color = current_color
+            return
 
-    def get_current_colors_turn(self):
-        return self.colors[self.turn_index]
+        self.change_current_colors_turn()
 
-    def change_current_colors_turn(self):
-        self.turn_index = (self.turn_index % len(self.colors)) - 1
-
-    def check_win(self):
-
-        current_players_color = self.get_current_colors_turn()
-        all_players_valid_moves = self.board.get_all_players_valid_moves(current_players_color)
-        is_current_players_king_in_check = self.board.is_king_in_check(current_players_color)
-
-        if is_current_players_king_in_check and len(all_players_valid_moves) == 0:
-            print(f"GAME WON BY {PieceColor.get_oposit_color(current_players_color)}")
-            return True
-
-        if not is_current_players_king_in_check and len(all_players_valid_moves) == 0:
-            print(f"GAME ENDED WITH STALE MATE (DRAW)")
+    def promote_pawn(self, piece_type: PieceType) -> bool:
+        """Complete a pending pawn promotion and advance to the next player's turn."""
+        if self.pending_promotion_position is None or self.pending_promotion_color is None:
             return False
 
-        print("GAME NOT WON")
-        return False
+        self.board.promote_pawn(
+            self.pending_promotion_position,
+            piece_type,
+            self.pending_promotion_color,
+        )
+        self.pending_promotion_position = None
+        self.pending_promotion_color = None
+        self.change_current_colors_turn()
+        return True
 
+    def get_valid_moves(self) -> list[Position]:
+        """Return legal moves for the currently selected piece."""
+        if self.selected_piece is None or self.selected_position is None:
+            return []
+        return self.selected_piece.get_valid_moves(self.selected_position, self.board)
+
+    def get_current_colors_turn(self) -> PieceColor:
+        return self.colors[self.turn_index]
+
+    def change_current_colors_turn(self) -> None:
+        self.turn_index = (self.turn_index + 1) % len(self.colors)
+
+    def get_status(self) -> GameStatus:
+        """Evaluate the current player's game status (playing, check, checkmate, stalemate)."""
+        current_color = self.get_current_colors_turn()
+        in_check = self.board.is_king_in_check(current_color)
+        has_moves = len(self.board.get_all_players_valid_moves(current_color)) > 0
+
+        if in_check and not has_moves:
+            return GameStatus.CHECKMATE
+        if not has_moves:
+            return GameStatus.STALEMATE
+        if in_check:
+            return GameStatus.CHECK
+        return GameStatus.PLAYING
+
+    def check_win(self) -> bool:
+        """Return True if the game has ended by checkmate."""
+        return self.get_status() == GameStatus.CHECKMATE

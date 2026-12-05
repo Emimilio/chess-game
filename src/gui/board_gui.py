@@ -1,224 +1,426 @@
-from ..domain import PieceColor, Controller, PieceType, Position
-from PySide6.QtWidgets import QWidget, QPushButton, QGridLayout
-from PySide6.QtGui import QPixmap, QIcon
-import pathlib
+from PySide6.QtCore import QPoint, QSize, Qt, Signal
+from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import (
+    QApplication,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
 
-current_path = pathlib.Path(__file__).parent.resolve()
-PHOTO_PATH = str(current_path.parent.parent / 'Chess_pieces') + '/'
+from ..domain import Controller, GameStatus, PieceColor, PieceType, Position
+from .theme import (
+    ACCENT_PRIMARY,
+    BG_SURFACE_ALT,
+    BORDER_SUBTLE,
+    DANGER_BG,
+    SECONDARY_BUTTON_STYLE,
+    SQUARE_CHECK,
+    SQUARE_CHECK_HOVER,
+    SQUARE_DARK,
+    SQUARE_DARK_HOVER,
+    SQUARE_LIGHT,
+    SQUARE_LIGHT_HOVER,
+    SQUARE_SELECTED_DARK,
+    SQUARE_SELECTED_LIGHT,
+    SQUARE_VALID_DARK,
+    SQUARE_VALID_DARK_HOVER,
+    SQUARE_VALID_LIGHT,
+    SQUARE_VALID_LIGHT_HOVER,
+    TEXT_PRIMARY,
+    TEXT_SECONDARY,
+    WARNING_BG,
+    PieceAssetStore,
+    apply_window_defaults,
+    card_stylesheet,
+    make_font,
+)
+from .widgets import (
+    PIECE_VALUES,
+    CapturedPiecesBar,
+    ChessSquareButton,
+    PromotionDialog,
+    SquareBoardContainer,
+)
+
 
 class BoardGui(QWidget):
+    """Main chess gameplay window with responsive board, captures, and drag-and-drop."""
+
+    back_to_menu = Signal()
+
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.setObjectName("AppWindow")
+        apply_window_defaults(self)
+
         self.controller = Controller()
-        
-        # Create grid layout
-        self.layout = QGridLayout()
-        self.setLayout(self.layout)
-        
-        # Load piece images
-        self._load_piece_images()
-        
-        self.buttons = {}
-        self.posi = []
-        self.turn = True
-        self.piece = None
-        self.var = 0
-        self.origin = []
+        self.game_mode = "human"
+        self._assets = PieceAssetStore()
+        self._last_valid_moves: list[Position] = []
 
-    def _load_piece_images(self):
-        """Load all chess piece images"""
-        try:
-            # Load blank image
-            self.blank = QPixmap(PHOTO_PATH + 'blank.png')
-            
-            # Load piece images
-            b_pawn = QPixmap(PHOTO_PATH + 'Chess_pdt60.png')
-            w_pawn = QPixmap(PHOTO_PATH + 'Chess_plt60.png')
-            b_knight = QPixmap(PHOTO_PATH + 'Chess_ndt60.png')
-            w_knight = QPixmap(PHOTO_PATH + 'Chess_nlt60.png')
-            b_bish = QPixmap(PHOTO_PATH + 'Chess_BB.png')
-            w_bish = QPixmap(PHOTO_PATH + 'Chess_BW.png')
-            b_rook = QPixmap(PHOTO_PATH + 'Chess_rdt60.png')
-            w_rook = QPixmap(PHOTO_PATH + 'Chess_rlt60.png')
-            b_queen = QPixmap(PHOTO_PATH + 'Chess_qdt60.png')
-            w_queen = QPixmap(PHOTO_PATH + 'Chess_qlt60.png')
-            b_king = QPixmap(PHOTO_PATH + 'Chess_kdt60.png')
-            w_king = QPixmap(PHOTO_PATH + 'Chess_klt60.png')
+        self._drag_origin: tuple[int, int] | None = None
+        self._press_global_pos: QPoint | None = None
+        self._is_dragging = False
+        self._press_handled_selection = False
+        self._drag_hover_square: tuple[int, int] | None = None
 
-            self.pieces_imgs = {
-                PieceColor.WHITE: {
-                    PieceType.PAWN: w_pawn,
-                    PieceType.KNIGHT: w_knight,
-                    PieceType.BISHOP: w_bish,
-                    PieceType.ROOK: w_rook,
-                    PieceType.QUEEN: w_queen,
-                    PieceType.KING: w_king
-                },
-                PieceColor.BLACK: {
-                    PieceType.PAWN: b_pawn,
-                    PieceType.KNIGHT: b_knight,
-                    PieceType.BISHOP: b_bish,
-                    PieceType.ROOK: b_rook,
-                    PieceType.QUEEN: b_queen,
-                    PieceType.KING: b_king
-                }
-            }
-        except Exception as e:
-            print(f"Error loading images: {e}")
+        self.buttons: dict[tuple[int, int], ChessSquareButton] = {}
+        self._build_chrome()
+        self.layout = self.board_container.grid_layout
 
-    def initialize_game(self, mode):
-        """
-        Mode is either human vs human or human vs bot
-        mode: str = human or bot
-        """
+        self._drag_preview = QLabel(self)
+        self._drag_preview.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        self._drag_preview.setAlignment(Qt.AlignCenter)
+        self._drag_preview.setStyleSheet("background-color: transparent; border: none;")
+        self._drag_preview.hide()
+
+    def _build_chrome(self) -> None:
+        root_layout = QVBoxLayout(self)
+        root_layout.setContentsMargins(20, 14, 20, 14)
+        root_layout.setSpacing(10)
+
+        root_layout.addWidget(self._build_header_card())
+
+        self.black_captured_bar = CapturedPiecesBar(PieceColor.BLACK, parent=self)
+        root_layout.addWidget(self.black_captured_bar)
+
+        self.board_container = SquareBoardContainer(
+            on_square_resized=self._on_board_resized,
+            parent=self,
+        )
+        root_layout.addWidget(self.board_container, stretch=1)
+
+        self.white_captured_bar = CapturedPiecesBar(PieceColor.WHITE, parent=self)
+        root_layout.addWidget(self.white_captured_bar)
+
+    def _build_header_card(self) -> QFrame:
+        header_frame = QFrame()
+        header_frame.setObjectName("HeaderCard")
+        header_frame.setStyleSheet(card_stylesheet("HeaderCard"))
+
+        header_layout = QHBoxLayout(header_frame)
+        header_layout.setContentsMargins(16, 10, 16, 10)
+        header_layout.setSpacing(12)
+
+        turn_container = QHBoxLayout()
+        turn_container.setSpacing(10)
+
+        self.turn_swatch = QLabel()
+        self.turn_swatch.setFixedSize(16, 16)
+        turn_container.addWidget(self.turn_swatch)
+
+        self.turn_label = QLabel("White's Turn")
+        self.turn_label.setFont(make_font(13, bold=True))
+        self.turn_label.setStyleSheet(
+            f"color: {TEXT_PRIMARY}; background-color: transparent;"
+        )
+        turn_container.addWidget(self.turn_label)
+
+        header_layout.addLayout(turn_container)
+        header_layout.addStretch(1)
+
+        self.status_label = QLabel("Human vs Human")
+        self.status_label.setFont(make_font(12, bold=True))
+        self.status_label.setAlignment(Qt.AlignCenter)
+        header_layout.addWidget(self.status_label)
+
+        header_layout.addStretch(1)
+
+        new_game_btn = QPushButton("New Game")
+        new_game_btn.setFont(make_font(12, bold=True))
+        new_game_btn.setCursor(Qt.PointingHandCursor)
+        new_game_btn.setStyleSheet(SECONDARY_BUTTON_STYLE)
+        new_game_btn.clicked.connect(self.restart_game)
+        header_layout.addWidget(new_game_btn)
+
+        menu_btn = QPushButton("Main Menu")
+        menu_btn.setFont(make_font(12, bold=True))
+        menu_btn.setCursor(Qt.PointingHandCursor)
+        menu_btn.setStyleSheet(SECONDARY_BUTTON_STYLE)
+        menu_btn.clicked.connect(self.back_to_menu.emit)
+        header_layout.addWidget(menu_btn)
+
+        return header_frame
+
+    def _on_board_resized(self, _square_size: int) -> None:
+        if not self.buttons:
+            return
+        self._assets.clear_scaled_cache()
+        self.draw_board(self._last_valid_moves)
+
+    def _reset_drag_state(self) -> None:
+        self._drag_origin = None
+        self._press_global_pos = None
+        self._is_dragging = False
+        self._press_handled_selection = False
+        self._drag_hover_square = None
+        if hasattr(self, "_drag_preview"):
+            self._drag_preview.hide()
+
+    def initialize_game(self, mode: str) -> None:
+        """Start a fresh game in the given mode ('human' or 'bot')."""
+        self._reset_drag_state()
+        self.game_mode = mode
+        self.controller = Controller()
         self.controller.initialize_game(mode)
+        self._last_valid_moves = []
         self.initialize_gui()
-    
-    def initialize_gui(self):
-        """Initialize the chess board GUI"""
-        self.setWindowTitle('Chess Game')
-        self.setStyleSheet("background-color: black;")
-        
-        board = self.controller.get_board_state()
 
-        for i, line in enumerate(board):
-            for j, piece in enumerate(line):
-                if (i+j) % 2 == 0:
-                    tile_color = '#F0D9B5'  # Light squares
-                else:
-                    tile_color = '#B58863'  # Dark squares
-                     
-                if piece is None:
-                    self._add_button(tile_color, i, j, self.blank)
-                else:
-                    image = self.pieces_imgs.get(piece.get_color()).get(piece.get_type())
-                    self._add_button(tile_color, i, j, image)
+    def restart_game(self) -> None:
+        """Reset the current game in the active mode."""
+        self.initialize_game(self.game_mode)
 
-    def _add_button(self, color: str, i: int, j: int, image: QPixmap) -> None:
-        """Add a button to the chess board"""
-        button = QPushButton()
-        button.setFixedSize(60, 60)  # Set button size
-        
-        # Set button style
-        button.setStyleSheet(f"""
+    def initialize_gui(self) -> None:
+        """Build the 8x8 square buttons once and render the current board state."""
+        if not self.buttons:
+            for i in range(8):
+                for j in range(8):
+                    self._add_button(i, j)
+
+        self.draw_board([])
+
+    @staticmethod
+    def _square_stylesheet(bg_color: str, hover_color: str) -> str:
+        return f"""
             QPushButton {{
-                background-color: {color};
-                border: 1px solid #000;
+                background-color: {bg_color};
+                border: none;
+                margin: 0px;
+                padding: 0px;
             }}
             QPushButton:hover {{
-                border: 2px solid #333;
+                background-color: {hover_color};
             }}
-        """)
-        
-        # Set icon if image is provided
-        if image and not image.isNull():
-            button.setIcon(QIcon(image))
-            button.setIconSize(image.size())
-        
-        # Connect button click to callback
-        button.clicked.connect(lambda: self._on_click(i, j))
-        
-        # Add button to layout and store reference
+        """
+
+    def _add_button(self, i: int, j: int) -> None:
+        button = ChessSquareButton(i, j, self)
+        button.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
+        button.setCursor(Qt.PointingHandCursor)
+
+        is_light = (i + j) % 2 == 0
+        bg = SQUARE_LIGHT if is_light else SQUARE_DARK
+        hover = SQUARE_LIGHT_HOVER if is_light else SQUARE_DARK_HOVER
+        button.setStyleSheet(self._square_stylesheet(bg, hover))
+        button.clicked.connect(lambda _checked=False, row=i, col=j: self._on_click(row, col))
+
         self.layout.addWidget(button, i, j)
         self.buttons[(j, i)] = button
 
-    def draw_board(self, valid_moves: list[Position]) -> None:
-        """Draw the chess board with current piece positions"""
+    def _square_at_global_pos(self, global_pos: QPoint) -> tuple[int, int] | None:
+        gw = self.board_container.grid_widget
+        local = gw.mapFromGlobal(global_pos)
+        if not (0 <= local.x() < gw.width() and 0 <= local.y() < gw.height()):
+            return None
+        sq = self.board_container.square_size
+        if sq <= 0:
+            return None
+        col = min(7, max(0, local.x() // sq))
+        row = min(7, max(0, local.y() // sq))
+        return (row, col)
+
+    def _on_square_press(self, row: int, col: int, global_pos: QPoint) -> None:
+        self._reset_drag_state()
         board = self.controller.get_board_state()
-        
+        piece = board[row][col]
+        if piece is not None and piece.get_color() == self.controller.get_current_turn():
+            self._drag_origin = (row, col)
+            self._press_global_pos = global_pos
+            self._press_handled_selection = True
+            self._on_click(row, col)
+
+    def _on_square_drag_move(self, global_pos: QPoint) -> None:
+        if self._drag_origin is None or self._press_global_pos is None:
+            return
+
+        if not self._is_dragging:
+            drag_threshold = max(6, min(10, QApplication.startDragDistance()))
+            if (global_pos - self._press_global_pos).manhattanLength() < drag_threshold:
+                return
+
+            self._is_dragging = True
+            origin_row, origin_col = self._drag_origin
+            piece = self.controller.get_board_state()[origin_row][origin_col]
+            if piece is None:
+                self._reset_drag_state()
+                return
+
+            preview_px = max(24, int(self.board_container.square_size * 0.86))
+            pixmap = self._assets.get_pixmap(piece.get_color(), piece.get_type(), preview_px)
+            self._drag_preview.setFixedSize(preview_px, preview_px)
+            self._drag_preview.setPixmap(pixmap)
+            self._drag_preview.raise_()
+            self._drag_preview.show()
+
+            origin_btn = self.buttons.get((origin_col, origin_row))
+            if origin_btn:
+                origin_btn.setIcon(QIcon())
+
+        local_center = self.mapFromGlobal(global_pos)
+        self._drag_preview.move(
+            local_center.x() - self._drag_preview.width() // 2,
+            local_center.y() - self._drag_preview.height() // 2,
+        )
+
+        hovered = self._square_at_global_pos(global_pos)
+        if hovered != self._drag_hover_square:
+            self._drag_hover_square = hovered
+            self._apply_square_styles()
+
+    def _on_square_release(self, row: int, col: int, global_pos: QPoint) -> None:
+        target = self._square_at_global_pos(global_pos)
+        was_dragging = self._is_dragging
+        origin = self._drag_origin
+        handled_on_press = self._press_handled_selection
+
+        self._reset_drag_state()
+
+        if was_dragging:
+            if target is not None and target != origin:
+                self._on_click(target[0], target[1])
+            else:
+                self.draw_board(self._last_valid_moves)
+        elif target == (row, col) and not handled_on_press:
+            self._on_click(row, col)
+
+    def _apply_square_styles(self) -> None:
+        checked_king_pos = self.controller.get_checked_king_position()
+        selected_pos = self.controller.get_selected_position()
+        valid_coords = {(pos.j, pos.i) for pos in self._last_valid_moves}
+
+        for i in range(8):
+            for j in range(8):
+                button = self.buttons.get((j, i))
+                if not button:
+                    continue
+
+                is_light = (i + j) % 2 == 0
+                is_drag_hover = self._is_dragging and self._drag_hover_square == (i, j)
+
+                if checked_king_pos is not None and (j, i) == (
+                    checked_king_pos.j,
+                    checked_king_pos.i,
+                ):
+                    bg, hover = SQUARE_CHECK, SQUARE_CHECK_HOVER
+                elif selected_pos is not None and (j, i) == (selected_pos.j, selected_pos.i):
+                    bg = SQUARE_SELECTED_LIGHT if is_light else SQUARE_SELECTED_DARK
+                    hover = bg
+                elif (j, i) in valid_coords:
+                    if is_drag_hover:
+                        bg = SQUARE_VALID_LIGHT_HOVER if is_light else SQUARE_VALID_DARK_HOVER
+                    else:
+                        bg = SQUARE_VALID_LIGHT if is_light else SQUARE_VALID_DARK
+                    hover = SQUARE_VALID_LIGHT_HOVER if is_light else SQUARE_VALID_DARK_HOVER
+                else:
+                    bg = SQUARE_LIGHT if is_light else SQUARE_DARK
+                    hover = SQUARE_LIGHT_HOVER if is_light else SQUARE_DARK_HOVER
+
+                button.setStyleSheet(self._square_stylesheet(bg, hover))
+
+    def draw_board(self, valid_moves: list[Position]) -> None:
+        """Render the board squares, piece icons, turn/status header, and capture bars."""
+        self._last_valid_moves = list(valid_moves) if valid_moves else []
+        board = self.controller.get_board_state()
+
+        icon_px = max(20, int(self.board_container.square_size * 0.78))
+        icon_size = QSize(icon_px, icon_px)
+
+        self._apply_square_styles()
+
         for i, line in enumerate(board):
             for j, piece in enumerate(line):
                 button = self.buttons.get((j, i))
-                if button:
-                    # Determine tile color
-                    if (i+j) % 2 == 0:
-                        tile_color = '#F0D9B5'  # Light squares
-                    else:
-                        tile_color = '#B58863'  # Dark squares
-                    
-                    # Reset button style to default
-                    button.setStyleSheet(f"""
-                        QPushButton {{
-                            background-color: {tile_color};
-                            border: 1px solid #000;
-                        }}
-                        QPushButton:hover {{
-                            border: 2px solid #333;
-                        }}
-                    """)
-                    
-                    # Set the appropriate piece image
-                    if piece is None:
-                        # Empty square - set blank image or no icon
-                        if self.blank and not self.blank.isNull():
-                            button.setIcon(QIcon(self.blank))
-                            button.setIconSize(self.blank.size())
-                        else:
-                            button.setIcon(QIcon())  # Clear icon
-                    else:
-                        # Square has a piece - set piece image
-                        image = self.pieces_imgs.get(piece.get_color()).get(piece.get_type())
-                        if image and not image.isNull():
-                            button.setIcon(QIcon(image))
-                            button.setIconSize(image.size())
-                        else:
-                            button.setIcon(QIcon())  # Clear icon if image not found
+                if not button:
+                    continue
 
-        self._reset_button_colors()
-        self._display_valid_moves(valid_moves)
+                button.setIconSize(icon_size)
+                if piece is None or (self._is_dragging and self._drag_origin == (i, j)):
+                    button.setIcon(QIcon())
+                else:
+                    button.setIcon(
+                        self._assets.get_icon(piece.get_color(), piece.get_type(), icon_px)
+                    )
 
-    def _on_click(self, i, j):
-        """Handle button click"""
-        print(f"Button clicked at position: {j}, {i}")
-        position = Position.convert_gui_pos_to_chess_position(i, j)
+        self._update_status_bar()
+        self._update_captured_bars()
+
+    def _update_captured_bars(self) -> None:
+        captured = self.controller.get_captured_pieces()
+        white_captured = captured.get(PieceColor.WHITE, [])
+        black_captured = captured.get(PieceColor.BLACK, [])
+
+        white_score = sum(PIECE_VALUES.get(p.get_type(), 0) for p in white_captured)
+        black_score = sum(PIECE_VALUES.get(p.get_type(), 0) for p in black_captured)
+
+        self.white_captured_bar.update_captures(
+            white_captured, white_score - black_score, self._assets.get_pixmap
+        )
+        self.black_captured_bar.update_captures(
+            black_captured, black_score - white_score, self._assets.get_pixmap
+        )
+
+    def _update_status_bar(self) -> None:
+        current_color = self.controller.get_current_turn()
+        if current_color == PieceColor.WHITE:
+            self.turn_label.setText("White's Turn")
+            self.turn_swatch.setStyleSheet(
+                "background-color: #f8f9fa; border: 2px solid #95a5a6; border-radius: 8px;"
+            )
+        else:
+            self.turn_label.setText("Black's Turn")
+            self.turn_swatch.setStyleSheet(
+                "background-color: #1c2630; border: 2px solid #95a5a6; border-radius: 8px;"
+            )
+
+        status = self.controller.get_game_status()
+        if status == GameStatus.CHECKMATE:
+            winner = "Black" if current_color == PieceColor.WHITE else "White"
+            text = f"Checkmate — {winner} Wins!"
+            pill_bg, pill_fg = ACCENT_PRIMARY, "#ffffff"
+        elif status == GameStatus.STALEMATE:
+            text = "Stalemate — Draw"
+            pill_bg, pill_fg = WARNING_BG, "#ffffff"
+        elif status == GameStatus.CHECK:
+            text = "Check!"
+            pill_bg, pill_fg = DANGER_BG, "#ffffff"
+        else:
+            text = "Human vs Bot" if self.game_mode == "bot" else "Human vs Human"
+            pill_bg, pill_fg = BG_SURFACE_ALT, TEXT_SECONDARY
+
+        self.status_label.setText(text)
+        self.status_label.setStyleSheet(
+            f"""
+            QLabel {{
+                background-color: {pill_bg};
+                color: {pill_fg};
+                border: 1px solid {BORDER_SUBTLE};
+                border-radius: 8px;
+                padding: 5px 14px;
+            }}
+            """
+        )
+
+    def _prompt_promotion_choice(self, piece_color: PieceColor) -> PieceType:
+        dialog = PromotionDialog(piece_color, self._assets.get_icon, parent=self)
+        dialog.exec()
+        return dialog.selected_piece_type
+
+    def _on_click(self, i: int, j: int) -> None:
+        position = Position.from_grid(i, j)
         valid_positions = self.controller.handle_square_click(position)
-
         self.draw_board(valid_positions)
 
-    def _display_valid_moves(self, valid_positions: list) -> None:
-        """
-        Display the valid moves of the selected piece
-        by changing the color of the buttons
-        
-        :param valid_positions: list of valid positions (list contains Position objects)
-        """ 
+        if self.controller.has_pending_promotion():
+            promo_color = self.controller.get_pending_promotion_color()
+            if promo_color is not None:
+                chosen_type = self._prompt_promotion_choice(promo_color)
+                self.controller.promote_pawn(chosen_type)
+                self.draw_board([])
 
-        for position in valid_positions:
-            button = self.buttons.get((position.j, position.i))
-            if button:
-                # Highlight valid move squares
-                button.setStyleSheet("""
-                    QPushButton {
-                        background-color: lightgreen;
-                        border: 3px solid #00AA00;
-                    }
-                    QPushButton:hover {
-                        border: 3px solid #008800;
-                    }
-                """)
-
-    def _reset_button_colors(self):
-        """Reset all buttons to their original chess board colors"""
-        board = self.controller.get_board_state()
-        for i, line in enumerate(board):
-            for j, piece in enumerate(line):
-                if (i+j) % 2 == 0:
-                    tile_color = '#F0D9B5'  # Light squares
-                else:
-                    tile_color = '#B58863'  # Dark squares
-                    
-                button = self.buttons.get((j, i))
-                if button:
-                    button.setStyleSheet(f"""
-                        QPushButton {{
-                            background-color: {tile_color};
-                            border: 1px solid #000;
-                        }}
-                        QPushButton:hover {{
-                            border: 2px solid #333;
-                        }}
-                    """)
-
-    def show_board(self):
-        """Show the chess board window"""
+    def show_board(self) -> None:
+        """Show the chess board window."""
         self.show()

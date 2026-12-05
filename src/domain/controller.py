@@ -1,37 +1,65 @@
-
-from .game import Game
+from .game import Game, GameStatus
+from .pieces import Piece, PieceColor, PieceType
 from .position import Position
 
+
 class Controller:
+    """Application facade mediating between GUI views and the chess Game model."""
+
     def __init__(self):
         self.game = Game()
 
-    def initialize_game(self, mode: str):
-        """
-        Mode is eather humain vs humain or humain vs bot
-        mode: str = 'humain' or 'bot'
-        """
+    def initialize_game(self, mode: str) -> None:
+        """Initialize a new game in the given mode ('human' or 'bot')."""
         self.game.initialize(mode)
 
-    def get_valid_moves(self) -> list:
-        """
-        Get the valid moves for a piece at position (x, y)
-        :param position:
-        """
+    def handle_square_click(self, position: Position) -> list[Position]:
+        """Process a square interaction and return legal moves for any selected piece."""
+        self.game.select_piece(position)
         return self.game.get_valid_moves()
 
-    def handle_square_click(self, position: Position):
+    def select_piece(self, position: Position) -> None:
         self.game.select_piece(position)
 
+    def get_valid_moves(self) -> list[Position]:
+        """Return legal moves for the currently selected piece."""
         return self.game.get_valid_moves()
 
-    def select_piece(self, position: Position):
-        self.game.select_piece(position)
-
-    def get_board_state(self) -> list:
-        """
-        Get the current state of the board
-        :return: list of pieces on the board
-        """
+    def get_board_state(self) -> list[list[Piece | None]]:
+        """Return the current 8x8 board matrix."""
         return self.game.board.get_board()
-        
+
+    def get_current_turn(self) -> PieceColor:
+        """Return the color of the player whose turn it currently is."""
+        return self.game.get_current_colors_turn()
+
+    def get_selected_position(self) -> Position | None:
+        """Return the currently selected square, if any."""
+        return self.game.selected_position
+
+    def get_checked_king_position(self) -> Position | None:
+        """Return the active player's king position if currently in check, else None."""
+        current_color = self.game.get_current_colors_turn()
+        if self.game.board.is_king_in_check(current_color):
+            return self.game.board.get_piece_position(PieceType.KING, current_color)
+        return None
+
+    def get_game_status(self) -> GameStatus:
+        """Return the current GameStatus."""
+        return self.game.get_status()
+
+    def get_captured_pieces(self) -> dict[PieceColor, list[Piece]]:
+        """Return pieces captured by each player color."""
+        return self.game.captured_pieces
+
+    def has_pending_promotion(self) -> bool:
+        """Return True when a pawn reached the back row and awaits promotion."""
+        return self.game.pending_promotion_position is not None
+
+    def get_pending_promotion_color(self) -> PieceColor | None:
+        """Return the PieceColor of the pawn awaiting promotion."""
+        return self.game.pending_promotion_color
+
+    def promote_pawn(self, piece_type: PieceType) -> bool:
+        """Promote the pending pawn to the chosen PieceType."""
+        return self.game.promote_pawn(piece_type)

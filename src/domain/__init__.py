@@ -1,6 +1,24 @@
 from .board import Board
-from .pieces import Bishop, King, Knight, Pawn, Piece, Queen, Rook, PieceColor, PieceType
-from .exceptions import ChessError
 from .controller import Controller
-from .game import Game
+from .exceptions import ChessError
+from .game import Game, GameStatus
+from .pieces import Bishop, King, Knight, Pawn, Piece, PieceColor, PieceType, Queen, Rook
 from .position import Position
+
+__all__ = [
+    "Bishop",
+    "Board",
+    "ChessError",
+    "Controller",
+    "Game",
+    "GameStatus",
+    "King",
+    "Knight",
+    "Pawn",
+    "Piece",
+    "PieceColor",
+    "PieceType",
+    "Position",
+    "Queen",
+    "Rook",
+]

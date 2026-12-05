@@ -1,1 +1,0 @@
-from .chess_error import ChessError

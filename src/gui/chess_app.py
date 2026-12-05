@@ -1,34 +1,59 @@
-
 import sys
-from PySide6.QtWidgets import QApplication
-from src.gui import BoardGui
-from src.gui import HomePage
+from PySide6.QtWidgets import QApplication, QWidget
+
+from .board_gui import BoardGui
+from .home_page import HomePage
+from .theme import load_app_icon, make_font
+
 
 class ChessApp:
+    """Top-level Qt application coordinating window navigation and shared state."""
+
     def __init__(self):
-        self.app = QApplication(sys.argv)
-        self.home_page = None
-        self.game_board = None
+        self.app = QApplication.instance() or QApplication(sys.argv)
+        self.app.setStyle("Fusion")
+        self.app.setFont(make_font(12))
+        icon = load_app_icon()
+        if not icon.isNull():
+            self.app.setWindowIcon(icon)
 
-    def start_chess_game(self, mode):
-        """Start the chess game with the selected mode"""
-        print(f"Starting chess game in {mode} mode")
+        self.home_page: HomePage | None = None
+        self.game_board: BoardGui | None = None
 
-        # Hide the home page
-        if self.home_page:
-            self.home_page.hide()
+    def _switch_window(self, source: QWidget | None, target: QWidget) -> None:
+        """Show target window with the same geometry and state as source."""
+        if source is not None:
+            if source.isFullScreen():
+                target.showFullScreen()
+            elif source.isMaximized():
+                target.showMaximized()
+            else:
+                target.setGeometry(source.geometry())
+                target.show()
+            source.hide()
+        else:
+            target.show()
 
-        # Create new window for the chess game
-        self.game_board = BoardGui()
+    def start_chess_game(self, mode: str) -> None:
+        """Start the chess game with the selected mode."""
+        if self.game_board is None:
+            self.game_board = BoardGui()
+            self.game_board.back_to_menu.connect(self.return_to_home)
+
         self.game_board.initialize_game(mode)
-        self.game_board.show_board()
+        self._switch_window(self.home_page, self.game_board)
 
-    def run(self):
-        """Run the application"""
-        # Create and show home page
+    def return_to_home(self) -> None:
+        """Return from the chess board to the home page."""
+        if self.home_page is None:
+            self.home_page = HomePage()
+            self.home_page.game_started.connect(self.start_chess_game)
+
+        self._switch_window(self.game_board, self.home_page)
+
+    def run(self) -> int:
+        """Launch the application event loop."""
         self.home_page = HomePage()
-
-        # Connect the signal as well (alternative to callback)
         self.home_page.game_started.connect(self.start_chess_game)
         self.home_page.show()
 
